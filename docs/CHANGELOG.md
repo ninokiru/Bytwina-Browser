@@ -4,7 +4,16 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 
 ## Chưa phát hành
 
+### Thay đổi
+- **CHANGELOG**: gộp hai mục `0.0.5` trùng tiêu đề và ghi rõ mốc đánh lại số phiên bản.
+
 ## 0.0.1 — 2026-11-23
+
+> Số phiên bản được đánh lại từ `0.0.1` cho bản công khai đầu tiên. Các mục
+> `0.0.2`–`0.0.5` bên dưới là lịch sử phát triển **trước** lần đánh lại số, giữ
+> nguyên để tra cứu; đừng đọc chúng như phiên bản mới hơn `0.0.1`. Manifest
+> (`Cargo.toml`, `Cargo.lock`, `tauri.conf.json`, `package.json`,
+> `package-lock.json`) đều đang là `0.0.1`.
 
 ### Phiên bản đầu tiên phát hành (tóm tắt)
 
@@ -68,9 +77,6 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   - Rust chỉ đọc tệp người dùng đã chọn qua hộp thoại trong phiên hiện tại: đường dẫn được canonicalize và đối chiếu allowlist trước mỗi lần đọc.
   - CSP thêm `worker-src 'self' blob:`, `'wasm-unsafe-eval'` cho pdf.js/Shiki và `blob:` cho ảnh/font; chưa kiểm chứng runtime Windows.
 
-## 0.0.5 — 2026-11-21 (so với 0.0.4)
-
-### Thêm (Add)
 - **Ghi chú gắn trang web (URL-Attached Notes)**:
   - Mỗi URL có một ghi chú Markdown riêng, lưu trong bảng `page_notes` của SQLite. Mở lại trang, chip **Ghi chú** xuất hiện ngay trong omnibox để mở lại nội dung.
   - Markdown được parse bằng `pulldown-cmark` và khử HTML nguy hiểm bằng `ammonia` phía Rust trước khi hiển thị, nên không render Markdown thô trong webview.
