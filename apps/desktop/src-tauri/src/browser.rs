@@ -759,6 +759,10 @@ pub fn ensure_webview(app: &AppHandle, state: &BrowserState, id: u32) {
             // sau khi tạo webview, trước navigation đầu tiên của tab.
             #[cfg(target_os = "windows")]
             crate::extensions::webview2::attach(&wv, app.clone());
+            // Phím tắt mức WebView2: bắt trước khi phím tới trang, nên Ctrl+T/W/L/R
+            // vẫn chạy khi focus nằm trong ô nhập liệu của trang (xem accelerators.rs).
+            #[cfg(target_os = "windows")]
+            crate::accelerators::webview2::attach(app, &wv);
             // Phóng to theo cài đặt đã lưu (áp dụng cho webview mới tạo).
             let _ = wv.set_zoom(zoom_factor(app));
         }

@@ -219,3 +219,49 @@ Subagent đọc `db.rs`/`commands.rs`/`browser.rs`/`main.rs` và đếm số l�
 - Pragma `journal_mode=WAL` / `synchronous` không còn làm tắt cả CSDL khi thất bại (thư mục dữ liệu nằm trên ổ đồng bộ vẫn dùng được).
 
 Chưa làm, cần số đo trước: rời việc nạp engine chặn quảng cáo khỏi lúc khởi động (hiện chạy nền ngay khi mở app, chiếm 1 nhân trên máy 2 nhân), và FTS5 thay `LIKE` cho tìm lịch sử.
+
+## ADR-017: Bắt phím tắt bằng `AcceleratorKeyPressed` thay vì chỉ bằng script trong trang
+
+- **Trạng thái:** Chấp nhận (2026-11-23). CHƯA compile, CHƯA chạy trên Windows.
+- **Bối cảnh:** `SHORTCUT_FORWARD_JS` (browser.rs) bắt `keydown` trong trang rồi điều hướng
+  tới host giả `shortcut.bytwina.invalid`; `on_navigation` chặn URL đó và chuyển payload cho
+  toolbar qua `browser://key`. Đường này hoạt động nhưng có hai lỗ hổng không vá được từ
+  JavaScript:
+  - `editable()` cố ý bỏ qua hầu hết tổ hợp khi focus nằm trong `INPUT`/`TEXTAREA`
+    (`Ctrl+L`, chữ số, `Tab`, `PageUp/Down`…), nếu không thì gõ chữ trong ô tìm kiếm của trang
+    sẽ mở tab mới. Người dùng đang gõ trong trang là đúng lúc cần `Ctrl+L` nhất.
+  - Trang không chạy được script của ta (CSP của trang chặn trước listener, khung `sandbox`,
+    tài liệu chưa kịp đăng ký) thì không có phím tắt nào cả.
+- **Kiểm chứng API (docs.rs webview2-com 0.39 / webview2-com-sys 0.39, windows 0.62):**
+  - `ICoreWebView2Controller::add_AcceleratorKeyPressed` +
+    `webview2_com::AcceleratorKeyPressedEventHandler::create(EventClosure<Option<ICoreWebView2Controller>,
+    Option<ICoreWebView2AcceleratorKeyPressedEventArgs>>)`; event nằm trên **controller**, không
+    phải `ICoreWebView2` như các hook khác trong dự án.
+  - Args chỉ có `KeyEventKind`, `VirtualKey`, `KeyEventLParam`, `PhysicalKeyStatus`, `Handled`,
+    `SetHandled(bool)` — **không** có trạng thái `Ctrl`/`Shift`, nên phải đọc `GetKeyState`
+    (`Win32_UI_Input_KeyboardAndMouse`, đã thêm vào feature của crate `windows`).
+- **Quyết định:**
+  - Thêm `src/accelerators.rs` (thuần, có unit test) + `src/accelerators/webview2.rs` (COM),
+    gắn trong `browser::ensure_webview` cùng chỗ với các hook khác.
+  - Tập phím **trùng đúng** `SHORTCUT_FORWARD_JS`: `Ctrl`+`T W L D J H K R Q`, `Ctrl+Shift`+
+    `N O F R T`, `Ctrl`+`1..9`/`Tab`/`PageUp`/`PageDown`/`=`/`-`/`/`, `F1 F5 F6 F11`,
+    `Alt`+`←/→/Home`. Không thêm tổ hợp mới, để bật đường COM không đổi hành vi phím tắt.
+  - `Ctrl+Alt` (= AltGr trên bàn phím quốc tế) bị bỏ qua hoàn toàn: đó là phím gõ chữ.
+  - Đặt `Handled = TRUE` **là bắt buộc**: nếu không, `keydown` vẫn tới trang, `SHORTCUT_FORWARD_JS`
+    chuyển lại đúng tổ hợp đó và một lần bấm `Ctrl+T` mở **hai** tab.
+  - Payload giữ nguyên hình dạng `browser://key` ⇒ App.tsx không cần nhánh xử lý mới, chỉ phát
+    lại thành `keydown` như trước. Chỉ `Ctrl+L`/`F6` cần thêm `cmd("toolbar_focus")` vì ô địa chỉ
+    nằm trong webview toolbar (focus DOM một mình không nhận được bàn phím).
+  - Không gọi `set_focus` trong callback COM: đang xử lý input mà đổi focus là re-entrancy, dễ
+    deadlock theo ADR-001; việc chuyển focus đi qua lệnh IPC async.
+- **Giới hạn đã biết:**
+  - Chưa có UI đổi phím tắt; tập phím cố định.
+  - `Ctrl+F/P/O/S/U` vẫn không đi qua đường này (đúng như trước): chúng chưa có trong
+    `SHORTCUT_FORWARD_JS` nên vẫn do trang/WebView2 xử lý.
+  - Toàn bộ là code mới: **chưa compile, chưa chạy**, chưa kiểm chứng hành vi thật của
+    `GetKeyState` trong `AcceleratorKeyPressed` trên máy Windows.
+- **Phương án đã loại:**
+  - Chỉ mở rộng `SHORTCUT_FORWARD_JS` (bỏ `editable()`): cướp phím gõ chữ của trang, và vẫn
+    không cứu được trường hợp trang chặn script.
+  - Dùng `AddScriptToExecuteOnDocumentCreated` để bắt ở `document_start` rồi `postMessage`: vẫn
+    là JavaScript trong trang, trang vẫn chặn được.

@@ -637,6 +637,11 @@ export default function App() {
           cancelable: true,
         }),
       );
+      // Ô địa chỉ nằm trong webview toolbar: đặt focus DOM xong vẫn phải chuyển
+      // focus hệ điều hành sang toolbar thì mới gõ được. Chỉ hai phím này cần,
+      // các phím còn lại tự chuyển focus về webview nội dung qua lệnh của chúng.
+      const key = p.key.toLowerCase();
+      if (key === "l" || p.key === "F6") void cmd("toolbar_focus").catch(() => undefined);
     }).then((fn) => {
       if (disposed) fn();
       else unlisten = fn;

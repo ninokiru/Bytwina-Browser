@@ -4,6 +4,13 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 
 ## Chưa phát hành
 
+### Sửa
+- **Phím tắt vẫn chạy khi focus nằm trong trang** (Windows): bắt thêm
+  `AcceleratorKeyPressed` ở tầng WebView2 nên `Ctrl+T`/`W`/`L`/`R`, `Ctrl+1..9`,
+  `Ctrl+Tab`, `F1`/`F5`/`F6`/`F11`, `Alt+←/→/Home` hoạt động cả khi đang gõ trong ô
+  nhập liệu của trang hoặc khi trang chặn script của ứng dụng. Tập phím giống hệt
+  đường chuyển phím cũ nên không có tổ hợp mới nào bị chiếm. CHƯA kiểm chứng runtime.
+
 ### Thay đổi
 - **CHANGELOG**: gộp hai mục `0.0.5` trùng tiêu đề và ghi rõ mốc đánh lại số phiên bản.
 

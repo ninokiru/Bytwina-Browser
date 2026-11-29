@@ -93,7 +93,12 @@ alloc-mimalloc = ["dep:mimalloc"]
 # crate song song và kiểu COM không tương thích nhau.
 [target.'cfg(target_os = "windows")'.dependencies]
 webview2-com = "0.39"
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com"] }
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_System_Com",
+  # GetKeyState cho trạng thái Ctrl/Shift lúc bắt AcceleratorKeyPressed.
+  "Win32_UI_Input_KeyboardAndMouse",
+] }
 
 [profile.release]
 codegen-units = 1

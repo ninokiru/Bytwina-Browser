@@ -7,6 +7,7 @@ static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 use tauri::{LogicalPosition, Manager, WebviewBuilder, WebviewUrl, WindowEvent};
 
+mod accelerators;
 mod backup;
 mod browser;
 mod commands;
