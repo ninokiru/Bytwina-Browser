@@ -22,6 +22,11 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 
 ### Thay đổi
 - **CHANGELOG**: gộp hai mục `0.0.5` trùng tiêu đề và ghi rõ mốc đánh lại số phiên bản.
+- **Version do một script quản lý**: `apps/desktop/scripts/version.mjs` là nguồn duy nhất
+  (`show`/`check`/`set`/`bump`/`patch-build`). CI có job `version` gọi `version:check` nên
+  6 chỗ khai báo version lệch nhau là đỏ; `release.yml` dùng `version.mjs set` thay cho khối
+  PowerShell tự sửa 5 tệp. `tauri.conf.json` và `package-lock.json` được kéo về `0.0.1`
+  (trước đó là `0.0.5`, tức bộ cài mang số khác số hiển thị trong app).
 
 ## 0.0.1 — 2026-11-23
 
