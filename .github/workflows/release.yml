@@ -135,6 +135,9 @@ jobs:
             "BUMPED=1" >> $env:GITHUB_ENV
             Write-Output "Đã ghi v$new lên main."
           }
+          # `git diff --cached --quiet` trả 1 khi có thay đổi; shell pwsh của GitHub
+          # kết thúc bằng `exit $LASTEXITCODE` nên phải tự đặt lại mã thoát.
+          exit 0
 
       - name: Xác định commit thật sự được build
         shell: pwsh
@@ -220,6 +223,10 @@ jobs:
           "STAMP=$stamp" >> $env:GITHUB_ENV
           "TITLE=$kindLabel v$base · $stamp" >> $env:GITHUB_ENV
           Write-Output "$kindLabel v$base · $stamp -> $tag"
+          # `gh api` ở trên trả mã 1 (tag chưa có) và GitHub chạy shell pwsh với
+          # `exit $LASTEXITCODE` ở cuối, nên phải đặt lại mã thoát, nếu không bước
+          # đúng logic vẫn bị đỏ.
+          exit 0
 
       - name: Kiểm tra version đồng bộ
         shell: pwsh
@@ -384,12 +391,21 @@ jobs:
           gh release edit "$env:TAG" --draft=false
           if ($LASTEXITCODE -ne 0) { throw "Không công bố được $env:TAG" }
 
+      # Chạy cả khi bước trước hỏng: đây là chỗ duy nhất đọc được kết quả mà không
+      # cần quyền xem log. Không được để chính nó làm đỏ bước.
       - name: Tóm tắt
         if: always()
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Continue"
           if (-not $env:TAG) { Write-Output "Chưa có tag (bước trước đã dừng)."; exit 0 }
           $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/tag/$env:TAG"
+          # SHA256 chỉ có khi bước Checksums đã chạy; đọc thiếu tệp không được làm đỏ.
+          $sha256 = ""
+          if (Test-Path SHA256SUMS.txt) {
+            $sha256 = (Get-Content SHA256SUMS.txt -Raw).Trim().Split(" ")[0]
+          }
+          $signed = if ($env:UPDATER_SIGNED -eq "1") { "có" } else { "không (thiếu secret)" }
           $lines = @(
             "## $env:KIND_LABEL v$env:VERSION · $env:STAMP",
             "",
@@ -398,7 +414,8 @@ jobs:
             "| Tag | [$env:TAG]($url) |",
             "| Commit | ``$env:SHA`` |",
             "| Bộ cài | ``$env:ASSET_NAME`` ($env:ASSET_SIZE) |",
-            "| Ký cập nhật | $(if ($env:UPDATER_SIGNED -eq '1') { 'có' } else { 'không (thiếu secret)' }) |",
-            "| SHA256 | ``$((Get-Content SHA256SUMS.txt -Raw).Trim().Split(' ')[0])`` |"
+            "| Ký cập nhật | $signed |",
+            "| SHA256 | ``$sha256`` |"
           )
           $lines | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
