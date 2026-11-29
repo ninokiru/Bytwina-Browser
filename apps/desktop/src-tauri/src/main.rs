@@ -14,6 +14,7 @@ mod commands;
 mod cosmetic;
 mod db;
 mod diagnostics;
+mod downloads;
 mod errors;
 mod extensions;
 mod fileview;
@@ -182,6 +183,9 @@ fn main() {
                 .and_then(|db| db.get_setting(navigation::HTTP_SETTING_KEY).ok().flatten())
                 .unwrap_or_default();
             app.manage(navigation::HttpGuard::from_saved(&saved_http));
+            // Tải xuống: cấp id và giữ bản sao số byte để thanh tiến độ đọc được
+            // từ lệnh IPC (đối tượng COM chỉ sống trên luồng UI).
+            app.manage(downloads::DownloadState::default());
             // Điều khoản: chưa chấp nhận thì thanh công cụ phủ cửa sổ và không mở tab.
             let accepted = terms::is_accepted(app.handle());
             browser::set_toolbar_full(!accepted);

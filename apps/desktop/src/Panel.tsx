@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { cmd, type TabInfo } from "./tabs";
 import { t, useLang, type Key } from "./i18n";
 import Settings from "./Settings";
@@ -75,6 +76,17 @@ interface DownloadItem {
   finishedAt: number;
 }
 
+/// Một lượt tải đang chạy do WebView2 báo (xem downloads/webview2.rs).
+interface ActiveDownload {
+  id: number;
+  url: string;
+  path: string;
+  received: number;
+  total: number;
+  /// `progressing` | `completed` | `interrupted`.
+  state: string;
+}
+
 /// Những gì menu ⋮ cần từ App: dữ liệu trang đang mở + hành động thật.
 /// Để riêng một object vì menu ngày càng có hàng không phải "mở bảng".
 export interface MenuActions {
@@ -130,6 +142,7 @@ export default function Panel({
   const [updateStatus, setUpdateStatus] = useState<string | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [downloads, setDownloads] = useState<DownloadItem[]>([]);
+  const [active, setActive] = useState<ActiveDownload[]>([]);
   const [tabList, setTabList] = useState<TabInfo[]>([]);
   const [activeTab, setActiveTab] = useState<number | null>(null);
   const [splitTab, setSplitTab] = useState<number | null>(null);
@@ -183,6 +196,7 @@ export default function Panel({
       setReading(((await cmd("reading_list")) as ReadingItem[]) ?? []);
     } else if (kind === "downloads") {
       setDownloads(((await cmd("downloads_list")) as DownloadItem[]) ?? []);
+      setActive(((await cmd("downloads_active")) as ActiveDownload[]) ?? []);
     } else if (kind === "notes" && menu?.url) {
       const n = (await cmd("note_get", { url: menu.url })) as string | null;
       setNoteContent(n ?? "");
@@ -193,6 +207,35 @@ export default function Panel({
       setSavedSessions(s ?? []);
     }
   };
+
+  // Mở tệp đã tải, hoặc thư mục chứa nó.
+  const openDownload = (path: string, folder: boolean) => {
+    const target = folder ? folderOf(path) : path;
+    void cmd("file_open_external", { path: target }).catch(() => undefined);
+  };
+
+  // Tiến độ tải: WebView2 báo từng đợt byte, nên bảng cập nhật ngay cả khi
+  // đang mở; mở bảng giữa chừng thì `downloads_active` cho danh sách ban đầu.
+  useEffect(() => {
+    if (kind !== "downloads") return;
+    let alive = true;
+    const asked = listen<ActiveDownload>("browser://download", (e) => {
+      if (!alive) return;
+      const item = e.payload;
+      setActive((cur) => {
+        const rest = cur.filter((x) => x.id !== item.id);
+        if (item.state !== "progressing") return rest;
+        return [...rest, item].sort((a, b) => a.id - b.id);
+      });
+      // Xong thì danh sách hoàn tất nằm trong CSDL (handler của Tauri ghi).
+      if (item.state !== "progressing") void reload();
+    });
+    return () => {
+      alive = false;
+      void asked.then((off) => off());
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind]);
 
   useEffect(() => {
     void reload();
@@ -406,26 +449,86 @@ export default function Panel({
       break;
 
     case "downloads":
-      body =
-        downloads.length === 0 ? (
-          <EmptyState icon={<DownloadIcon />} text={t("panel.emptyDownloads")} />
-        ) : (
-          <ul className="list">
-            {downloads.map((d) => (
-              <li key={d.id} className="list-row" title={d.path}>
-                <span className={`row-icon ${d.success ? "ok" : "fail"}`}>
-                  {d.success ? <CheckCircleIcon /> : <AlertIcon />}
-                </span>
-                <span className="list-main">
-                  <span className="list-title">{d.path ? fileName(d.path) : d.url}</span>
-                  <span className="list-sub">
-                    {d.success ? t("panel.downloadOk") : t("panel.downloadFail")}
+      body = (
+        <>
+          {active.length > 0 && (
+            <ul className="list">
+              {active.map((d) => (
+                <li key={d.id} className="list-row" title={d.url}>
+                  <span className="row-icon">
+                    <DownloadIcon />
                   </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        );
+                  <span className="list-main">
+                    <span className="list-title">{fileName(d.path || d.url)}</span>
+                    <span className="list-sub">
+                      {d.total > 0
+                        ? `${formatBytes(d.received)} / ${formatBytes(d.total)}`
+                        : formatBytes(d.received)}
+                    </span>
+                    <span className="dl-bar">
+                      <span
+                        className={`dl-bar-fill${d.total > 0 ? "" : " pending"}`}
+                        style={{
+                          width:
+                            d.total > 0
+                              ? `${Math.min(100, (d.received / d.total) * 100)}%`
+                              : undefined,
+                        }}
+                      />
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => void cmd("download_cancel", { id: String(d.id) })}
+                  >
+                    {t("panel.downloadCancel")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {downloads.length === 0 ? (
+            active.length === 0 ? (
+              <EmptyState icon={<DownloadIcon />} text={t("panel.emptyDownloads")} />
+            ) : null
+          ) : (
+            <ul className="list">
+              {downloads.map((d) => (
+                <li key={d.id} className="list-row" title={d.path}>
+                  <span className={`row-icon ${d.success ? "ok" : "fail"}`}>
+                    {d.success ? <CheckCircleIcon /> : <AlertIcon />}
+                  </span>
+                  <span className="list-main">
+                    <span className="list-title">{d.path ? fileName(d.path) : d.url}</span>
+                    <span className="list-sub">
+                      {d.success ? t("panel.downloadOk") : t("panel.downloadFail")}
+                    </span>
+                  </span>
+                  {d.path && d.success && (
+                    <span className="list-actions">
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => openDownload(d.path, false)}
+                      >
+                        {t("panel.downloadOpen")}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => openDownload(d.path, true)}
+                      >
+                        {t("panel.downloadFolder")}
+                      </button>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      );
       foot = (
         <button
           type="button"
@@ -988,4 +1091,25 @@ function MenuItem({
 function fileName(path: string): string {
   const parts = path.split(/[\\/]/);
   return parts[parts.length - 1] || path;
+}
+
+/// Thư mục chứa tệp, để mở bằng Explorer.
+function folderOf(path: string): string {
+  const cut = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"));
+  return cut > 0 ? path.slice(0, cut) : path;
+}
+
+/// Dung lượng dạng ngắn: 1,4 MB. Dưới 1 KB thì hiện số byte.
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  const digits = value >= 100 ? 0 : 1;
+  return `${value.toFixed(digits).replace(".", ",")} ${units[unit]}`;
 }

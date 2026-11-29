@@ -1,0 +1,193 @@
+//! Cầu nối COM cho tải xuống: nghe `DownloadStarting` của từng webview tab,
+//! phát tiến độ và cho phép huỷ.
+//!
+//! Tauri chỉ báo `Requested`/`Finished` (không có số byte), nên thanh tiến độ
+//! phải đọc từ `ICoreWebView2DownloadOperation`. Handler của Tauri vẫn chạy song
+//! song và vẫn là bên chốt đường dẫn đích + ghi CSDL; mô-đun này chỉ đọc.
+#![cfg(target_os = "windows")]
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+use tauri::{AppHandle, Emitter, Manager, Webview};
+use webview2_com::Microsoft::Web::WebView2::Win32::{
+    ICoreWebView2, ICoreWebView2_4, ICoreWebView2DownloadOperation,
+    ICoreWebView2DownloadStartingEventArgs,
+    ICoreWebView2DownloadStartingEventHandler, COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED,
+    COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS, COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED,
+};
+use webview2_com::{
+    take_pwstr, BytesReceivedChangedEventHandler, DownloadStartingEventHandler, EventClosure,
+    StateChangedEventHandler,
+};
+use windows::core::{Interface, IUnknown, PWSTR};
+
+use crate::downloads::{ActiveDownload, DownloadState};
+
+/// Sự kiện gửi thanh công cụ: bắt đầu, tiến độ, kết thúc đều dùng một tên.
+pub const EVENT: &str = "browser://download";
+
+thread_local! {
+    /// Handler + token theo nhãn webview (interface COM không `Send`).
+    static STARTERS: RefCell<HashMap<String, (ICoreWebView2DownloadStartingEventHandler, i64)>> =
+        RefCell::new(HashMap::new());
+    /// Đối tượng đang tải: chỉ luồng UI giữ được, dùng để huỷ.
+    static LIVE: RefCell<HashMap<u32, ICoreWebView2DownloadOperation>> =
+        RefCell::new(HashMap::new());
+}
+
+/// Gắn cho MỘT webview tab vừa tạo, cùng chỗ với các hook khác.
+pub fn attach(app: &AppHandle, webview: &Webview<tauri::Wry>) {
+    let label = webview.label().to_string();
+    let app = app.clone();
+    let _ = webview.with_webview(move |pv| {
+        let Ok(core) = (unsafe { pv.controller().CoreWebView2() }) else {
+            log::error!("[{label}] không lấy được ICoreWebView2 cho tải xuống");
+            return;
+        };
+        // Runtime cũ hơn WebView2 88 không có sự kiện tải xuống: bỏ qua, Tauri vẫn tải.
+        let Ok(core4) = core.cast::<ICoreWebView2_4>() else {
+            return;
+        };
+        // Tab ngủ rồi mở lại hoặc attach lặp: chỉ giữ một handler cho mỗi webview.
+        if let Some((_, old_token)) = STARTERS.with(|r| r.borrow_mut().remove(&label)) {
+            let _ = unsafe { core4.remove_DownloadStarting(old_token) };
+        }
+
+        let closure_app = app.clone();
+        let closure: EventClosure<
+            Option<ICoreWebView2>,
+            Option<ICoreWebView2DownloadStartingEventArgs>,
+        > = Box::new(move |_sender, args| {
+            // Callback chạy trên luồng UI: chỉ đọc và phát sự kiện, không I/O.
+            if let Some(args) = args {
+                start(&closure_app, &args);
+            }
+            Ok(())
+        });
+
+        let handler = DownloadStartingEventHandler::create(closure);
+        let mut token: i64 = 0;
+        if let Err(e) = unsafe { core4.add_DownloadStarting(&handler, &mut token) } {
+            log::error!("[{label}] add_DownloadStarting: {e}");
+            return;
+        }
+        STARTERS.with(|r| {
+            r.borrow_mut().insert(label, (handler, token));
+        });
+    });
+}
+
+/// Một lượt tải vừa bắt đầu: cấp id, đăng ký tiến độ + kết thúc, phát sự kiện đầu.
+fn start(app: &AppHandle, args: &ICoreWebView2DownloadStartingEventArgs) {
+    let Ok(op) = (unsafe { args.DownloadOperation() }) else {
+        return;
+    };
+    let mut raw_url = PWSTR::null();
+    if unsafe { op.Uri(&mut raw_url) }.is_err() {
+        return;
+    }
+    let url = take_pwstr(raw_url);
+    let mut total: i64 = 0;
+    let _ = unsafe { op.TotalBytesToReceive(&mut total) };
+
+    let state = app.state::<DownloadState>();
+    let id = state.new_id();
+    state.start(id, &url, total);
+    if let Some(item) = state.get(id) {
+        emit(app, item);
+    }
+
+    let progress_app = app.clone();
+    let progress: EventClosure<Option<ICoreWebView2DownloadOperation>, Option<IUnknown>> =
+        Box::new(move |sender, _| {
+            if let Some(op) = sender {
+                on_progress(&progress_app, id, &op);
+            }
+            Ok(())
+        });
+    let progress_handler = BytesReceivedChangedEventHandler::create(progress);
+    let mut bytes_token: i64 = 0;
+    if let Err(e) = unsafe { op.add_BytesReceivedChanged(&progress_handler, &mut bytes_token) } {
+        log::debug!("add_BytesReceivedChanged: {e}");
+    }
+
+    let finished_app = app.clone();
+    let finished: EventClosure<Option<ICoreWebView2DownloadOperation>, Option<IUnknown>> =
+        Box::new(move |sender, _| {
+            if let Some(op) = sender {
+                on_state(&finished_app, id, &op);
+            }
+            Ok(())
+        });
+    let finished_handler = StateChangedEventHandler::create(finished);
+    let mut state_token: i64 = 0;
+    if let Err(e) = unsafe { op.add_StateChanged(&finished_handler, &mut state_token) } {
+        log::debug!("add_StateChanged: {e}");
+    }
+
+    LIVE.with(|r| {
+        r.borrow_mut().insert(id, op);
+    });
+}
+
+fn on_progress(app: &AppHandle, id: u32, op: &ICoreWebView2DownloadOperation) {
+    let mut received: i64 = 0;
+    if unsafe { op.BytesReceived(&mut received) }.is_err() {
+        return;
+    }
+    let mut total: i64 = 0;
+    let _ = unsafe { op.TotalBytesToReceive(&mut total) };
+    let state = app.state::<DownloadState>();
+    state.progress(id, received, total);
+    if let Some(item) = state.get(id) {
+        emit(app, item);
+    }
+}
+
+fn on_state(app: &AppHandle, id: u32, op: &ICoreWebView2DownloadOperation) {
+    // Khởi tạo từ một hằng có sẵn thay vì `Default`: enum của crate `windows` không
+    // phải lúc nào cũng implement `Default`.
+    let mut raw = COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS;
+    if unsafe { op.State(&mut raw) }.is_err() {
+        return;
+    }
+    let completed = raw == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED;
+    let interrupted = raw == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED;
+    if !completed && !interrupted {
+        return;
+    }
+    let state_name = if completed { "completed" } else { "interrupted" };
+    let mut raw_path = PWSTR::null();
+    let path = if unsafe { op.ResultFilePath(&mut raw_path) }.is_ok() {
+        take_pwstr(raw_path)
+    } else {
+        String::new()
+    };
+    let state = app.state::<DownloadState>();
+    if let Some(item) = state.finish(id, &path, state_name) {
+        emit(app, item);
+    }
+    // Bỏ tham chiếu cuối: callback đang chạy nên đối tượng vẫn sống tới hết hàm.
+    LIVE.with(|r| {
+        r.borrow_mut().remove(&id);
+    });
+}
+
+fn emit(app: &AppHandle, item: ActiveDownload) {
+    let _ = app.emit_to("toolbar", EVENT, item);
+}
+
+/// Huỷ một lượt tải. `Cancel()` phải chạy trên luồng UI, nơi giữ đối tượng COM,
+/// nên lệnh IPC chỉ xếp việc rồi trả về ngay; giao diện cập nhật qua sự kiện.
+pub fn cancel(app: &AppHandle, id: u32) {
+    let _ = app.run_on_main_thread(move || {
+        LIVE.with(|r| {
+            if let Some(op) = r.borrow().get(&id) {
+                if let Err(e) = unsafe { op.Cancel() } {
+                    log::debug!("download {id} Cancel: {e}");
+                }
+            }
+        });
+    });
+}

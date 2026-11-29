@@ -867,6 +867,17 @@ pub async fn browser_command(
             db.clear_downloads()?;
             Ok(())
         }),
+        // Danh sách đang chạy (bảng Tải xuống mở giữa chừng vẫn thấy tiến độ).
+        "downloads_active" => {
+            let handle = app.state::<crate::downloads::DownloadState>();
+            to_json(handle.list())
+        }
+        // Huỷ: chỉ xếp việc lên luồng UI; giao diện cập nhật qua sự kiện.
+        "download_cancel" => {
+            let id = arg("id")?.parse::<u32>().map_err(|_| "id không hợp lệ")?;
+            crate::downloads::cancel(&app, id);
+            Ok(Value::Null)
+        }
         // ===== M4: riêng tư và xóa dữ liệu =====
         "private_set" => {
             browser::apply_private(&app, &state, arg("on")? == "1");

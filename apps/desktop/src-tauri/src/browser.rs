@@ -819,6 +819,10 @@ pub fn ensure_webview(app: &AppHandle, state: &BrowserState, id: u32) {
             // hỏng, thay vì để màn hình đứng ở trang cũ (xem errors.rs).
             #[cfg(target_os = "windows")]
             crate::errors::webview2::attach(app, &wv);
+            // Tải xuống: nghe DownloadStarting để có tiến độ + nút huỷ. Handler
+            // của Tauri vẫn tự chạy và vẫn là bên chốt đường dẫn đích.
+            #[cfg(target_os = "windows")]
+            crate::downloads::webview2::attach(app, &wv);
             // Phóng to theo cài đặt đã lưu (áp dụng cho webview mới tạo).
             let _ = wv.set_zoom(zoom_factor(app));
         }

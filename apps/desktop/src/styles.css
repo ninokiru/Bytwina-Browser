@@ -1413,6 +1413,45 @@ button:disabled {
   white-space: nowrap;
 }
 
+/* Thanh tiến độ của một lượt tải đang chạy. */
+.dl-bar {
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.dl-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+/* Máy chủ không báo dung lượng: chạy vô định cho thấy vẫn đang tải. */
+.dl-bar-fill.pending {
+  width: 40%;
+  animation: dl-bar-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes dl-bar-slide {
+  0% {
+    transform: translateX(-40%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.list-actions {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
 .row-remove {
   display: grid;
   place-items: center;
