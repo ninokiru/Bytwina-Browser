@@ -63,35 +63,13 @@ jobs:
       - name: Set release version
         shell: pwsh
         run: |
-          $version = $env:TAG.TrimStart("v")
-          $packagePath = "apps/desktop/package.json"
-          $package = Get-Content $packagePath -Raw | ConvertFrom-Json
-          $package.version = $version
-          $package | ConvertTo-Json -Depth 20 | Set-Content $packagePath -Encoding utf8
-
-          $packageLockPath = "apps/desktop/package-lock.json"
-          $packageLock = Get-Content $packageLockPath -Raw | ConvertFrom-Json -AsHashtable
-          $packageLock.version = $version
-          $rootPackage = $packageLock.packages[""]
-          if ($null -ne $rootPackage) { $rootPackage.version = $version }
-          $packageLock | ConvertTo-Json -Depth 100 | Set-Content $packageLockPath -Encoding utf8
-
-          $tauriPath = "apps/desktop/src-tauri/tauri.conf.json"
-          $tauri = Get-Content $tauriPath -Raw | ConvertFrom-Json
-          $tauri.version = $version
-          $tauri | ConvertTo-Json -Depth 20 | Set-Content $tauriPath -Encoding utf8
-
-          $cargoPath = "apps/desktop/src-tauri/Cargo.toml"
-          $cargo = Get-Content $cargoPath -Raw
-          $cargoReplacement = '${1}' + $version + '${2}'
-          $cargo = [regex]::Replace($cargo, '(?m)^(version\s*=\s*")[^"]+("\s*)$', $cargoReplacement, 1)
-          Set-Content $cargoPath $cargo -Encoding utf8
-
-          $lockPath = "apps/desktop/src-tauri/Cargo.lock"
-          $lock = Get-Content $lockPath -Raw
-          $lockReplacement = '${1}' + $version
-          $lock = [regex]::Replace($lock, '(?s)(\[\[package\]\]\r?\nname = "bytwina-browser"\r?\nversion = ")[^"]+', $lockReplacement, 1)
-          Set-Content $lockPath $lock -Encoding utf8
+          # Nguồn sự thật duy nhất: apps/desktop/scripts/version.mjs.
+          # Script tự bỏ tiền tố "v" và ghi đồng bộ cả 6 chỗ khai báo version.
+          node apps/desktop/scripts/version.mjs set $env:TAG
+      - name: Verify version sync
+        shell: pwsh
+        run: |
+          node apps/desktop/scripts/version.mjs check
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri -> target

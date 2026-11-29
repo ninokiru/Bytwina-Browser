@@ -27,7 +27,7 @@ Không gửi `bytwina.db` (chứa lịch sử, dấu trang) và không gửi kho
 
 Không hỗ trợ: Windows 7/8, máy không có WebView2, chạy bản portable từ thư mục chỉ đọc.
 
-## Những lỗi đã biết (tính đến 0.0.4)
+## Những lỗi đã biết (tính đến 0.0.1)
 
 - SmartScreen cảnh báo khi cài vì bộ cài chưa ký số.
 - Luật chặn phần tử **chung** (`.advert` không kèm tên miền) chưa khớp; luật theo tên miền vẫn chạy.

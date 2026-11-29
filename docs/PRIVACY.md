@@ -1,6 +1,6 @@
 # Quyền riêng tư: dữ liệu nằm ở đâu, app kết nối tới đâu
 
-Tài liệu này mô tả hành vi **theo mã nguồn hiện tại** (phiên bản 0.0.5). Nếu mã đổi, cập nhật tài liệu cùng lúc. Đây không phải chính sách pháp lý; xem [TERMS.md](TERMS.md) cho điều khoản sử dụng.
+Tài liệu này mô tả hành vi **theo mã nguồn hiện tại** (phiên bản 0.0.1). Nếu mã đổi, cập nhật tài liệu cùng lúc. Đây không phải chính sách pháp lý; xem [TERMS.md](TERMS.md) cho điều khoản sử dụng.
 
 ## 1. Dữ liệu được lưu trên máy bạn
 

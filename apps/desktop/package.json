@@ -8,7 +8,11 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
-    "build:patch": "node -e \"const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));const now=new Date();const d=now.getFullYear().toString().slice(2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');const n=String(process.env.BUILD_NUM??1).padStart(2,'0');p.version='0.0.1-bytw '+d+'.'+n;fs.writeFileSync('package.json',JSON.stringify(p,null,2));console.log('version -> '+p.version)\" && vite build"
+    "version:show": "node scripts/version.mjs show",
+    "version:check": "node scripts/version.mjs check",
+    "version:set": "node scripts/version.mjs set",
+    "version:bump": "node scripts/version.mjs bump",
+    "build:patch": "node scripts/version.mjs patch-build && vite build"
   },
   "dependencies": {
     "@codemirror/view": "^6.43.14",

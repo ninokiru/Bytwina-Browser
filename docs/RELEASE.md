@@ -1,11 +1,44 @@
 # Phát hành
 
 1. Chọn phiên bản theo SemVer `MAJOR.MINOR.PATCH`. Sửa lỗi và cập nhật nhỏ tăng **PATCH** (ví dụ `0.0.5` → `0.0.6`); tính năng tương thích mới tăng **MINOR**; chỉ thay đổi phá vỡ tương thích mới tăng **MAJOR**. Không cần tăng major cho mỗi bản phát hành.
-2. Chạy workflow **Release** trong GitHub Actions và nhập `vX.Y.Z`. Workflow đồng bộ phiên bản vào `package.json`, `Cargo.toml`, `Cargo.lock` và `tauri.conf.json` trước khi build. Hoặc đẩy tag tương ứng sau khi cập nhật các file phiên bản.
-3. Workflow `release.yml` build bộ cài NSIS, tạo release **công khai ngay** kèm `SHA256SUMS.txt`, rồi in danh sách tệp đã tải lên (step "Verify assets").
-4. Tải về, kiểm tra SHA256 (`Get-FileHash`) và cài thử trên Windows. Bản cài **chưa ký số** nên SmartScreen sẽ cảnh báo.
+2. Đồng bộ version trong mã nguồn: `cd apps/desktop && npm run version:set -- X.Y.Z` (xem phần "Quản lý version" bên dưới). CI có job `version` chặn khi các nơi khai báo lệch nhau.
+3. Chạy workflow **Release** trong GitHub Actions và nhận `vX.Y.Z`. Workflow gọi lại `scripts/version.mjs` để đồng bộ trước khi build rồi kiểm tra lại. Hoặc đẩy tag tương ứng sau khi cập nhật các file phiên bản.
+4. Workflow `release.yml` build bộ cài NSIS, tạo release **công khai ngay** kèm `SHA256SUMS.txt`, rồi in danh sách tệp đã tải lên (step "Verify assets").
+5. Tải về, kiểm tra SHA256 (`Get-FileHash`) và cài thử trên Windows. Bản cài **chưa ký số** nên SmartScreen sẽ cảnh báo.
 
 `package-lock.json` và `Cargo.lock` đã được commit nên CI dùng `npm ci` và phiên bản crate cố định. Bộ cài dùng `icons/icon.ico` (khai báo trong `bundle.icon`); muốn có icon nhiều kích thước thì thêm PNG và cập nhật danh sách.
+
+## Quản lý version
+
+Version được khai báo ở **6 chỗ**, tất cả phải bằng nhau:
+
+| Tệp | Trường | Vai trò |
+|---|---|---|
+| `apps/desktop/src-tauri/Cargo.toml` | `[package].version` | **nguồn chuẩn** — Rust đọc qua `CARGO_PKG_VERSION` |
+| `apps/desktop/src-tauri/Cargo.lock` | `bytwina-browser.version` | khoá crate cục bộ |
+| `apps/desktop/src-tauri/tauri.conf.json` | `version` | tên bộ cài + phiên bản Windows |
+| `apps/desktop/package.json` | `version` | metadata npm |
+| `apps/desktop/package-lock.json` | `version` | metadata npm (gốc) |
+| `apps/desktop/package-lock.json` | `packages[""].version` | metadata npm (gói gốc) |
+
+Script `apps/desktop/scripts/version.mjs` là nơi duy nhất được sửa trực tiếp:
+
+```bash
+cd apps/desktop
+npm run version:show              # in bảng version hiện tại
+npm run version:check             # exit 1 nếu lệch (CI chạy lệnh này)
+npm run version:set -- 0.0.2      # ghi đồng bộ cả 6 chỗ
+npm run version:bump -- patch     # tăng version rồi ghi đồng bộ
+```
+
+Quy tắc bắt buộc của script (vì Cargo/Tauri dùng `semver::Version`):
+
+- Định dạng SemVer 2.0.0: `X.Y.Z` hoặc `X.Y.Z-<prerelease>`.
+- **Không** dùng build metadata (`+...`): hai bản chỉ khác build metadata bị coi là trùng.
+- Phần prerelease **không** được là số có số 0 ở đầu (`01` → sai; dùng `1` hoặc `b01`).
+- **Không** dùng khoảng trắng trong version.
+
+Bản vá nội bộ (không phát hành) do `npm run build:patch` sinh: `0.0.1-bytw.YYMMDD.bNN` — ví dụ `0.0.1-bytw.261124.b01`. Tiền tố `b` giữ số 0 ở đầu mà vẫn là SemVer hợp lệ; đặt `BUILD_NUM=7` để đánh số bản trong ngày. Lệnh này ghi đồng bộ cả 6 chỗ nên repo vẫn xanh CI sau khi build bản vá.
 
 ## Cập nhật tự động (M14)
 

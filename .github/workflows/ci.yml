@@ -9,6 +9,37 @@ permissions:
   contents: read
 
 jobs:
+  # A3: chặn version lệch giữa các manifest. Lệch thì bộ cài mang số khác
+  # với số hiện trên UI — rất khó phát hiện sau khi phát hành.
+  version:
+    runs-on: windows-2025
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kiểm tra version đồng bộ
+        shell: pwsh
+        run: |
+          # Script chỉ dùng module built-in của Node nên không cần npm install.
+          $out = npm run version:check 2>&1 | Tee-Object -FilePath version.txt
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            $hits = @($out | Select-Object -First 20)
+            foreach ($h in $hits) {
+              $line = "::error::" + $h.ToString().Trim()
+              Write-Output ([string]$line)
+            }
+            "### Version không đồng bộ" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+            "``````" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+            (Get-Content version.txt -Tail 60) | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+            "``````" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          }
+          exit $code
+
   frontend:
     runs-on: windows-2025
     defaults:
