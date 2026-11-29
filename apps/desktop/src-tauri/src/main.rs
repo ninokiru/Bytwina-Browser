@@ -14,6 +14,7 @@ mod commands;
 mod cosmetic;
 mod db;
 mod diagnostics;
+mod errors;
 mod extensions;
 mod fileview;
 mod filters;
@@ -171,6 +172,16 @@ fn main() {
                 }
             }
             app.manage(perms);
+            // HTTP: origin người dùng đã cho phép mở (ADR-018). Nạp sẵn vào bộ nhớ
+            // để callback on_navigation không phải đọc đĩa; mặc định là danh sách
+            // rỗng nên chính sách HTTPS-first không đổi cho tới khi người dùng chọn.
+            let saved_http = app
+                .state::<DbState>()
+                .0
+                .as_ref()
+                .and_then(|db| db.get_setting(navigation::HTTP_SETTING_KEY).ok().flatten())
+                .unwrap_or_default();
+            app.manage(navigation::HttpGuard::from_saved(&saved_http));
             // Điều khoản: chưa chấp nhận thì thanh công cụ phủ cửa sổ và không mở tab.
             let accepted = terms::is_accepted(app.handle());
             browser::set_toolbar_full(!accepted);

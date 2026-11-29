@@ -265,3 +265,61 @@ Chưa làm, cần số đo trước: rời việc nạp engine chặn quảng c�
     không cứu được trường hợp trang chặn script.
   - Dùng `AddScriptToExecuteOnDocumentCreated` để bắt ở `document_start` rồi `postMessage`: vẫn
     là JavaScript trong trang, trang vẫn chặn được.
+
+## ADR-018: Trang lỗi điều hướng + hộp thoại cho phép HTTP theo origin
+
+- **Trạng thái:** Chấp nhận (2026-11-23). CHƯA compile, CHƯA chạy trên Windows.
+- **Bối cảnh:** hai lỗ hổng UX của chính sách hiện tại.
+  - `page_navigation_allowed` chặn thẳng mọi `http://` ngoài localhost. Router, NAS, máy in,
+    trang quản trị nội bộ dùng `http://192.168.x.x` nên tab **không đổi gì**, người dùng tưởng
+    trình duyệt treo hoặc hỏng mạng. HTTPS-first là đúng, nhưng chặn im lặng thì không giải
+    thích được gì và không có đường vòng nào.
+  - Khi điều hướng thất bại (sai tên miền, mất mạng, chứng chỉ hỏng), WebView2 **giữ nguyên
+    tài liệu đang hiển thị**. Bấm một liên kết hỏng mà màn hình không đổi; không tín hiệu,
+    không nút thử lại, còn ô địa chỉ thì đã hiện URL mới — càng khó hiểu.
+- **Kiểm chứng API** (docs.rs webview2-com 0.39 / webview2-com-sys 0.39):
+  - `ICoreWebView2::add_NavigationCompleted` + `NavigationCompletedEventHandler::create(
+    EventClosure<Option<ICoreWebView2>, Option<ICoreWebView2NavigationCompletedEventArgs>>)`;
+    cùng loại hook `cosmetic/webview2.rs` đang dùng, khác token nên không giành event của nhau.
+  - Args có `IsSuccess(*mut BOOL)`, `WebErrorStatus(*mut COREWEBVIEW2_WEB_ERROR_STATUS)`,
+    `NavigationId`. `COREWEBVIEW2_WEB_ERROR_STATUS` bọc `i32` (truy cập `.0`), so sánh với các
+    hằng `COREWEBVIEW2_WEB_ERROR_STATUS_*` (đã kiểm từng tên trên docs.rs).
+  - `ICoreWebView2::Source(*mut PWSTR)` + `webview2_com::take_pwstr`, đúng đường
+    `permissions/webview2.rs` đọc URI.
+- **Quyết định:**
+  - `src/errors.rs` thuần (có unit test): `should_report`, `escape_html`, `page_html`;
+    `src/errors/webview2.rs` giữ phần COM. Gắn trong `browser::ensure_webview`, cạnh các hook cũ.
+  - Trang lỗi hiện bằng cách gán `document.documentElement.innerHTML` qua `webview.eval`,
+    **không** dùng `NavigateToString`: cách đó thêm một mục lịch sử cho nội dung sinh ra (Back
+    phải bấm hai lần) và chạy qua `on_navigation`/`on_page_load` như một lần tải thật, tức là
+    ghi rác vào lịch sử duyệt web. Ghi đè DOM thì không sinh mục lịch sử nào.
+  - Bỏ qua `about:blank`, URL rỗng và `OPERATION_CANCELED` (đổi tab, đóng tab, bấm liên kết
+    khác trong lúc tải) để không báo lỗi cho những lần chính ta huỷ.
+  - Nút "Thử lại" là liên kết `<a href>` tuyệt đối tới URL gốc, nên đi qua `on_navigation`
+    như mọi liên kết khác và chính sách HTTPS-first vẫn áp dụng.
+  - HTTP: `navigation::HttpGuard` (`RwLock<HashSet<origin>>` + `Mutex<Option<PendingHttp>>`)
+    giữ trong bộ nhớ vì `on_navigation` chạy trên luồng UI. Chưa cho phép thì trả `false`
+    (vẫn chặn) và báo `browser://http` `{origin, url}` cho toolbar; người dùng trả lời qua lệnh
+    `http_answer`; chọn "nhớ" thì lưu `settings.httpAllowedOrigins` (mảng JSON) và nạp lại
+    lúc khởi động. Hỏi **theo origin** `http://host[:port]`, không theo từng URL.
+  - Trả lời xong, backend tự `navigate_to` lại đúng tab + URL đang chờ; frontend không tự điều
+    hướng để không mở nhầm tab khi người dùng đã đổi tab trong lúc trả lời.
+  - Hộp thoại là modal chặn đường ở giữa cửa sổ (`HttpPrompt.tsx`, z-index 130, trên mọi bảng
+    khác) vì trang chưa mở được; thẻ hỏi quyền vẫn nằm trong bong bóng thông tin trang.
+  - Mặc định **không** nhớ: HTTP nội bộ thường không mã hoá, không nên tự cho phép lần sau.
+  - Danh sách đã lưu chỉ nhận origin http hợp lệ (`http_needs_permission`), nên một tệp cài
+    đặt bị sửa tay cũng không nới được HTTPS.
+- **Giới hạn đã biết:**
+  - Trang lỗi thay DOM của trang đang hiển thị: script của trang cũ có thể lỗi sau đó (chấp
+    nhận — tab đó đã hỏng). CSP `style-src` của trang cũ có thể chặn khối `<style>`: chữ vẫn
+    đọc được nhưng mất bố cục.
+  - Chỉ áp dụng cho tài liệu chính của webview tab; iframe lỗi không có trang riêng.
+  - Chưa có nút xoá origin đã cho phép trong Cài đặt (hiện chỉ sửa được qua khoá
+    `httpAllowedOrigins` trong CSDL).
+  - Toàn bộ là code mới: **chưa compile, chưa chạy**, chưa kiểm chứng hành vi thật của
+    `NavigationCompleted`/`NavigationCompletedEventArgs` trên máy Windows.
+- **Phương án đã loại:**
+  - `NavigateToString` cho trang lỗi: rác lịch sử và chạy lại `on_navigation`.
+  - Mở thẳng `http://` khi người dùng gõ tay vào ô địa chỉ: dán liên kết từ email cũng là gõ
+    tay, không phân biệt được nguồn.
+  - Hỏi theo từng URL: router/NAS đổi URL liên tục sẽ hỏi mãi.

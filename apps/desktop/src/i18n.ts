@@ -91,6 +91,12 @@ const vi = {
   "perm.kind.geolocation": "vị trí của bạn",
   "perm.kind.notifications": "thông báo",
   "perm.kind.clipboard": "clipboard",
+  "http.title": "Trang này không dùng HTTPS",
+  "http.body":
+    "Kết nối http:// không được mã hoá, nên người trong cùng mạng có thể đọc hoặc sửa nội dung trang. Chỉ tiếp tục nếu bạn tin trang này.",
+  "http.remember": "Nhớ lựa chọn cho địa chỉ này",
+  "http.allow": "Vẫn mở",
+  "http.block": "Không mở",
   "settings.permissions": "Quyền trang web đã lưu",
   "settings.permissionsEmpty": "Chưa có trang nào được hỏi quyền.",
   "settings.permissionsHint":
@@ -475,6 +481,12 @@ const en: Record<Key, string> = {
   "perm.kind.geolocation": "your location",
   "perm.kind.notifications": "notifications",
   "perm.kind.clipboard": "the clipboard",
+  "http.title": "This site does not use HTTPS",
+  "http.body":
+    "A http:// connection is not encrypted, so anyone on your network can read or change the page. Continue only if you trust this site.",
+  "http.remember": "Remember for this site",
+  "http.allow": "Open anyway",
+  "http.block": "Do not open",
   "settings.permissions": "Saved site permissions",
   "settings.permissionsEmpty": "No site has asked for permission yet.",
   "settings.permissionsHint":

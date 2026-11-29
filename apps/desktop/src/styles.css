@@ -965,6 +965,50 @@ button:disabled {
 .adblock-popover-close:hover { color: var(--text); background: var(--surface-2); }
 .adblock-popover-close svg { width: 14px; height: 14px; }
 
+/* Hỏi trước khi mở HTTP không mã hoá: hộp thoại chặn đường ở giữa cửa sổ, trên
+   mọi bảng khác — trang không mở được cho tới khi người dùng trả lời. */
+.http-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(11, 14, 19, 0.42);
+}
+
+.http-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: min(440px, 100%);
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+}
+
+.http-title { margin: 0; font-size: 15px; font-weight: 700; }
+.http-origin { margin: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; color: var(--accent); }
+.http-url { margin: 0; overflow-wrap: anywhere; font-size: 11px; color: var(--faint); }
+.http-body { margin: 0 0 3px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+.http-remember {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.http-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .adblock-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 15px 0 12px; }
 .adblock-stat { display: grid; gap: 5px; min-height: 78px; align-content: center; padding: 11px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; }
 .adblock-stat.current { background: var(--accent-soft); border-color: var(--border-strong); }

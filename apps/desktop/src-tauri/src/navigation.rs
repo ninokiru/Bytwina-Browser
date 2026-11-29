@@ -1,4 +1,5 @@
-use std::sync::{Arc, Mutex};
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex, RwLock};
 
 use tauri::webview::NewWindowResponse;
 use tauri::Url;
@@ -392,4 +393,179 @@ pub fn handle_new_window<R: tauri::Runtime>(queue: &PopupQueue, url: Url) -> New
         queue.push(url);
     }
     NewWindowResponse::Deny
+}
+
+/// Khoá CSDL của danh sách origin HTTP người dùng đã cho phép (mảng JSON).
+pub const HTTP_SETTING_KEY: &str = "httpAllowedOrigins";
+
+/// Một yêu cầu mở trang HTTP đang chờ người dùng trả lời.
+#[derive(Debug, Clone)]
+pub struct PendingHttp {
+    /// Nhãn webview (`tab-N`) sẽ được điều hướng lại nếu người dùng đồng ý.
+    pub label: String,
+    /// Origin dạng `http://host[:port]` — đây là thứ được ghi nhớ.
+    pub origin: String,
+    /// URL đầy đủ người dùng muốn mở.
+    pub url: String,
+}
+
+/// Cổng cho HTTP không mã hoá (chính sách HTTPS-first, ADR-011/ADR-018).
+///
+/// Trước đây mọi URL `http` ngoài localhost bị chặn thẳng và im lặng, nên trang
+/// nội bộ của router, máy in, NAS… không mở được và người dùng không hiểu vì sao.
+/// Nay mặc định vẫn chặn, nhưng hỏi một lần cho từng origin và có thể nhớ.
+#[derive(Default)]
+pub struct HttpGuard {
+    /// Origin đã được cho phép. Giữ trong bộ nhớ vì callback `on_navigation` chạy
+    /// trên luồng UI: không được đọc đĩa hay CSDL ở đó.
+    allowed: RwLock<HashSet<String>>,
+    /// Yêu cầu đang chờ. Chỉ một cái, để trang tự chuyển hướng liên tục không
+    /// mở được hàng loạt hộp thoại.
+    pending: Mutex<Option<PendingHttp>>,
+}
+
+impl HttpGuard {
+    /// Nạp danh sách đã lưu; đầu vào hỏng hoặc rỗng đều cho danh sách rỗng.
+    pub fn from_saved(raw: &str) -> Self {
+        let mut set = HashSet::new();
+        if let Ok(list) = serde_json::from_str::<Vec<String>>(raw) {
+            for origin in list {
+                // Chỉ nhận origin http: danh sách này không được phép nới HTTPS.
+                if http_needs_permission_str(&origin) {
+                    set.insert(origin);
+                }
+            }
+        }
+        Self { allowed: RwLock::new(set), pending: Mutex::new(None) }
+    }
+
+    /// Chuỗi JSON để ghi vào CSDL (sắp xếp cho ổn định, dễ so sánh).
+    pub fn saved(&self) -> String {
+        let set = self.allowed.read().unwrap_or_else(|e| e.into_inner());
+        let mut list: Vec<&str> = set.iter().map(String::as_str).collect();
+        list.sort_unstable();
+        serde_json::to_string(&list).unwrap_or_else(|_| "[]".to_string())
+    }
+
+    /// Người dùng đã cho phép origin của URL này chưa.
+    pub fn allows(&self, url: &Url) -> bool {
+        let Some(origin) = http_origin(url) else {
+            return false;
+        };
+        self.allowed.read().unwrap_or_else(|e| e.into_inner()).contains(&origin)
+    }
+
+    /// Cho phép một origin trong phiên này (ghi đĩa là việc của lệnh IPC).
+    pub fn allow(&self, origin: &str) {
+        self.allowed.write().unwrap_or_else(|e| e.into_inner()).insert(origin.to_string());
+    }
+
+    /// Ghi nhận yêu cầu đang chờ. `true` nghĩa là phải báo toolbar; trùng yêu cầu
+    /// cũ (cùng tab, cùng origin) thì im lặng để trang không spam hộp thoại.
+    pub fn request(&self, label: &str, url: &Url, origin: &str) -> bool {
+        let mut slot = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        if slot.as_ref().is_some_and(|p| p.label == label && p.origin == origin) {
+            return false;
+        }
+        *slot = Some(PendingHttp {
+            label: label.to_string(),
+            origin: origin.to_string(),
+            url: url.to_string(),
+        });
+        true
+    }
+
+    /// Lấy yêu cầu đang chờ ra khỏi hàng đợi (người dùng vừa trả lời).
+    pub fn take_pending(&self) -> Option<PendingHttp> {
+        self.pending.lock().unwrap_or_else(|e| e.into_inner()).take()
+    }
+}
+
+/// Origin `http://host[:port]` của URL, `None` khi không phải http.
+///
+/// Tự ghép chuỗi thay vì dùng `Url::origin()` để khoá ổn định và dễ đọc trong
+/// CSDL; cổng mặc định (80) không được ghi vào khoá.
+pub fn http_origin(url: &Url) -> Option<String> {
+    if url.scheme() != "http" {
+        return None;
+    }
+    let host = url.host_str()?;
+    Some(match url.port() {
+        Some(port) => format!("http://{host}:{port}"),
+        None => format!("http://{host}"),
+    })
+}
+
+/// URL này có cần hỏi trước khi mở (http ngoài localhost, không bị chặn, không
+/// phải origin của chính ứng dụng).
+pub fn http_needs_permission(url: &Url) -> bool {
+    url.scheme() == "http" && !is_local(url) && !is_blocked_host(url) && !is_app_origin(url)
+}
+
+/// Bản dùng cho chuỗi thô (đọc lại danh sách đã lưu).
+fn http_needs_permission_str(origin: &str) -> bool {
+    Url::parse(origin).is_ok_and(|u| http_needs_permission(&u))
+}
+
+#[cfg(test)]
+mod http_tests {
+    use super::*;
+
+    fn url(s: &str) -> Url {
+        Url::parse(s).expect("URL mẫu phải hợp lệ")
+    }
+
+    #[test]
+    fn origin_keeps_scheme_host_and_explicit_port() {
+        let plain = http_origin(&url("http://Example.COM/a?b#c"));
+        assert_eq!(plain.as_deref(), Some("http://example.com"));
+        let port = http_origin(&url("http://example.com:8080/x"));
+        assert_eq!(port.as_deref(), Some("http://example.com:8080"));
+        assert_eq!(http_origin(&url("https://example.com/")), None);
+    }
+
+    #[test]
+    fn local_and_https_never_ask() {
+        assert!(!http_needs_permission(&url("http://localhost:5173/")));
+        assert!(!http_needs_permission(&url("http://127.0.0.1/")));
+        assert!(!http_needs_permission(&url("https://example.com/")));
+        assert!(http_needs_permission(&url("http://192.168.1.1/")));
+    }
+
+    #[test]
+    fn allow_and_request_are_per_origin() {
+        let guard = HttpGuard::default();
+        let target = url("http://192.168.1.1/admin");
+        let origin = http_origin(&target).unwrap();
+        assert!(!guard.allows(&target));
+        assert!(guard.request("tab-3", &target, &origin));
+        // Cùng tab, cùng origin: không hỏi lại.
+        assert!(!guard.request("tab-3", &target, &origin));
+        // Tab khác thì vẫn hỏi (mỗi tab đang mở một trang khác nhau).
+        assert!(guard.request("tab-4", &target, &origin));
+        guard.allow(&origin);
+        assert!(guard.allows(&target));
+        assert!(!guard.allows(&url("http://192.168.1.1:8080/")));
+    }
+
+    #[test]
+    fn saved_round_trips_and_ignores_bad_entries() {
+        let guard = HttpGuard::from_saved("[\"http://a.example\",\"https://b.example\",\"rác\"]");
+        assert!(guard.allows(&url("http://a.example/")), "chỉ origin http hợp lệ được giữ");
+        assert!(guard.saved().contains("http://a.example"));
+        assert!(!guard.saved().contains("b.example"));
+        assert_eq!(HttpGuard::from_saved("không phải JSON").saved(), "[]");
+    }
+
+    #[test]
+    fn pending_is_taken_once() {
+        let guard = HttpGuard::default();
+        let target = url("http://nas.local/");
+        let origin = http_origin(&target).unwrap();
+        assert!(guard.request("tab-1", &target, &origin));
+        let pending = guard.take_pending().expect("phải có yêu cầu đang chờ");
+        assert_eq!(pending.origin, "http://nas.local");
+        assert_eq!(pending.url, "http://nas.local/");
+        assert!(guard.take_pending().is_none());
+    }
 }

@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { cmd, type BrowserStatePayload, type TabInfo } from "./tabs";
 import Panel, { type PanelKind } from "./Panel";
 import PermissionPrompt, { type PermissionPrompt as SitePrompt } from "./PermissionPrompt";
+import HttpPrompt, { type HttpAsk } from "./HttpPrompt";
 import NewTab from "./NewTab";
 import Onboarding from "./Onboarding";
 import UpdateWelcome from "./UpdateWelcome";
@@ -82,6 +83,9 @@ export default function App() {
   // Hàng đợi lời hỏi quyền: mỗi lời đang chờ giữ một deferral phía WebView2,
   // nên không được phép mất nó — trả lời lần lượt, cái sau hiện sau cái trước.
   const [prompts, setPrompts] = useState<SitePrompt[]>([]);
+  // Câu hỏi cho phép HTTP không mã hoá cho một origin. Chỉ một câu tại một thời
+  // điểm: backend cũng chỉ giữ một yêu cầu đang chờ (xem navigation.rs).
+  const [httpAsk, setHttpAsk] = useState<HttpAsk | null>(null);
   // Menu ⋮ cần hai giá trị này: hàng thu phóng và trang con cần mở.
   const [zoom, setZoom] = useState(100);
   const [settingsPage, setSettingsPage] = useState("");
@@ -308,6 +312,15 @@ export default function App() {
     const un = listen<SitePrompt>("browser://permission", (e) =>
       setPrompts((list) => (list.some((p) => p.id === e.payload.id) ? list : [...list, e.payload])),
     );
+    return () => {
+      un.then((f) => f());
+    };
+  }, []);
+
+  // Trang HTTP không mã hoá ngoài localhost: Rust chặn lần tải và hỏi một lần cho
+  // mỗi origin, nhớ được nếu người dùng chọn (ADR-018).
+  useEffect(() => {
+    const un = listen<HttpAsk>("browser://http", (e) => setHttpAsk(e.payload));
     return () => {
       un.then((f) => f());
     };
@@ -654,7 +667,7 @@ export default function App() {
 
   // Bảng nổi và trang tab mới nằm trong webview thanh công cụ: mở chúng thì nới
   // webview này phủ toàn cửa sổ và ẩn webview nội dung, đóng thì trả bố cục cũ.
-  const overlay = panel != null || showNewTab || palette || help || viewer || qrUrl || colorPicker || findOpen || readerOpen || startupUpdateVisible;
+  const overlay = panel != null || showNewTab || palette || help || viewer || qrUrl || colorPicker || findOpen || readerOpen || httpAsk != null || startupUpdateVisible;
   useEffect(() => {
     void cmd("panel_open", { on: overlay ? "1" : "0" }).catch(() => undefined);
     // Bảng mở thì focus phải nằm ở thanh công cụ (webview nội dung đã bị ẩn), để Esc đóng được bảng.
@@ -1469,6 +1482,7 @@ export default function App() {
         }}
         onAction={runAction}
       />
+      {httpAsk && <HttpPrompt ask={httpAsk} onDone={() => setHttpAsk(null)} />}
       {prompts[0] && (
         <PermissionPrompt
           prompt={prompts[0]}

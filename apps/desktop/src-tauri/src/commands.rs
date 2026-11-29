@@ -1257,6 +1257,35 @@ pub async fn browser_command(
             persist_setting(&app, crate::permissions::SETTING_KEY, &json);
             Ok(Value::Null)
         }
+        // ===== HTTP: cho phép theo origin (ADR-018) =====
+        "http_answer" => {
+            let allow = arg("allow")? == "1";
+            let remember = arg("remember").unwrap_or_default() == "1";
+            let pending = {
+                let handle = app.state::<navigation::HttpGuard>();
+                handle.take_pending()
+            };
+            // Người dùng đã đóng hộp thoại hoặc đổi tab: không còn gì để làm.
+            let Some(pending) = pending else {
+                return Err("lời hỏi không còn tồn tại".into());
+            };
+            if !allow {
+                // Từ chối: chỉ bỏ yêu cầu, không thêm gì vào danh sách cho phép.
+                return Ok(Value::Null);
+            }
+            {
+                let handle = app.state::<navigation::HttpGuard>();
+                handle.allow(&pending.origin);
+                if remember {
+                    persist_setting(&app, navigation::HTTP_SETTING_KEY, &handle.saved());
+                }
+            }
+            // Mở lại đúng URL đang chờ. Tab có thể đã đóng trong lúc hỏi.
+            if let Some(id) = browser::tab_id_of(&pending.label) {
+                browser::navigate_to(&app, &state, id, &pending.url).await;
+            }
+            Ok(Value::Null)
+        }
         // ===== M11: kho mật khẩu mã hóa =====
         "password_status" => {
             let db = db_handle(&app)?;

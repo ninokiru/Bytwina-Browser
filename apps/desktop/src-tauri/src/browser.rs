@@ -648,6 +648,35 @@ fn forward_shortcut(app: &AppHandle, url: &Url) {
     }
 }
 
+/// Cổng cho HTTP không mã hoá (ADR-018): `true` khi lần điều hướng này được mở.
+///
+/// Người dùng đã cho phép origin → mở. Chưa cho phép → ghi nhận yêu cầu + báo
+/// toolbar hỏi, trả `false` để chặn lần tải này (chính sách HTTPS-first vẫn giữ
+/// nguyên: không ai mở được http mà chưa được hỏi).
+fn http_gate(app: &AppHandle, label: &str, url: &Url) -> bool {
+    if !navigation::http_needs_permission(url) {
+        return false;
+    }
+    let Some(held) = app.try_state::<navigation::HttpGuard>() else {
+        // Chưa cài đặt cổng (bản dựng cũ): giữ nguyên hành vi chặn.
+        return false;
+    };
+    let guard = held.inner();
+    if guard.allows(url) {
+        return true;
+    }
+    let Some(origin) = navigation::http_origin(url) else {
+        return false;
+    };
+    if guard.request(label, url, &origin) {
+        let _ = app.emit_to(
+            "toolbar",
+            "browser://http",
+            serde_json::json!({ "origin": origin, "url": url.as_str() }),
+        );
+    }
+    false
+}
 /// Tạo webview nội dung cho tab nếu chưa tồn tại.
 /// BẤT ĐỒNG BỘ theo thiết kế: `Window::add_child` deadlock khi gọi đồng bộ trên
 /// Windows (ADR-001), nên lệnh này trả về ngay và kết quả báo qua `browser://state`.
@@ -668,7 +697,10 @@ pub fn ensure_webview(app: &AppHandle, state: &BrowserState, id: u32) {
                     forward_shortcut(&app, url);
                     return false;
                 }
-                let allowed = navigation::page_navigation_allowed(url);
+                // HTTP ngoài localhost: đã cho phép origin thì mở, chưa thì hỏi
+                // một lần (xem http_gate) thay vì chặn im lặng.
+                let allowed = http_gate(&app, &tab_label, url)
+                    || navigation::page_navigation_allowed(url);
                 if allowed {
                     if let Some(blocker) = app.try_state::<crate::filters::BlockerHandle>() {
                         blocker.0.reset_tab_count(&tab_label);
@@ -763,6 +795,10 @@ pub fn ensure_webview(app: &AppHandle, state: &BrowserState, id: u32) {
             // vẫn chạy khi focus nằm trong ô nhập liệu của trang (xem accelerators.rs).
             #[cfg(target_os = "windows")]
             crate::accelerators::webview2::attach(app, &wv);
+            // Trang lỗi: nghe NavigationCompleted để báo khi tài liệu chính tải
+            // hỏng, thay vì để màn hình đứng ở trang cũ (xem errors.rs).
+            #[cfg(target_os = "windows")]
+            crate::errors::webview2::attach(app, &wv);
             // Phóng to theo cài đặt đã lưu (áp dụng cho webview mới tạo).
             let _ = wv.set_zoom(zoom_factor(app));
         }
