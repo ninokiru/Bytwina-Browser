@@ -16,7 +16,8 @@
   lần sau phải hỏi lại.
 - **Chặn quảng cáo:** Cài đặt ⚙ → Chặn quảng cáo: bật/tắt cả bộ lọc, tắt/bật từng danh sách
   (EasyList, ABPVN…), xem mốc cập nhật, mở thư mục danh sách để thả thêm tệp .txt, và
-  nhập luật riêng. Bảng khiên trên thanh công cụ tắt chặn cho riêng trang đang mở.
+  nhập luật riêng. Bộ lọc có sẵn vài scriptlet chống phát hiện quảng cáo (`##+js(...)`), chạy sau
+  khi trang tải xong. Bảng khiên trên thanh công cụ tắt chặn cho riêng trang đang mở.
 - **Mở lại tab đã đóng:** Ctrl+Shift+T hoặc menu ⋮ → "Mở lại tab vừa đóng" (nhớ 10 tab gần nhất; chế độ riêng tư không nhớ).
 - **Phím tắt:** Ctrl+T, Ctrl+Shift+T, Ctrl+L, Ctrl+R, Alt+←/→, Esc (dừng tải). Hoạt động cả khi tiêu điểm nằm trong trang: trang không nhận được phím tắt này (`AcceleratorKeyPressed`, ADR-017).
 

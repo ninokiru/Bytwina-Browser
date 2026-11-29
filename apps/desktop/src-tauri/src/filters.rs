@@ -276,7 +276,13 @@ impl Blocker {
         Ok(downloaded)
     }
 
-    fn swap(&self, engine: Engine) {
+    /// Gắn engine mới kèm bộ scriptlet đi theo binary.
+    ///
+    /// Resource KHÔNG nằm trong `engine.bin`: cache chỉ chứa luật đã biên dịch,
+    /// nên gắn ở đây để cả nhánh dựng từ .txt lẫn nhánh đọc cache đều có. Quên
+    /// chỗ này thì `##+js(...)` chỉ chạy trong test.
+    fn swap(&self, mut engine: Engine) {
+        engine.use_resources(crate::cosmetic::scriptlets::resources());
         let shared = Arc::new(engine);
         match self.engine.write() {
             Ok(mut guard) => *guard = Some(shared),

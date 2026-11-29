@@ -9,9 +9,16 @@
 //! 3. SPA đổi nội dung không điều hướng: CSS nằm trong `<style id>` nên mỗi lần
 //!    áp dụng chỉ là ghi đè textContent, và ta nạp lại sau mọi navigation.
 //!
-//! Vì sao không dùng `AddScriptToExecuteOnDocumentCreated`: hook đó chạy TRƯỚC khi
-//! DOM tồn tại nên đọc class/id không ra gì, và nó sống vĩnh viễn theo webview —
-//! không cho phép đổi luật theo từng trang.
+//! Scriptlet `##+js(...)` đi cùng lượt đó: engine trả sẵn JS trong `injected_script`,
+//! ta chèn ngay sau CSS (xem `page_script`). Hệ quả: scriptlet chạy SAU khi trang
+//! tải xong, đủ cho các hook dùng về sau (`prevent-fetch`, `json-prune`,
+//! `no-setTimeout-if`, `window.open-defuser`…) nhưng không kịp cho những gì trang
+//! đã đọc trước đó (`set-constant`, `abort-on-property-read`).
+//!
+//! Vì sao không dùng `AddScriptToExecuteOnDocumentCreated` cho scriptlet: hook đó
+//! sống vĩnh viễn theo webview và không cho đổi nội dung theo từng trang, còn
+//! đăng ký lại mỗi navigation thì phải gỡ đăng ký cũ (bất đồng bộ, dễ chồng script
+//! của trang trước lên trang sau) — chưa kiểm chứng được thì chưa làm. Xem ROADMAP.
 
 #![cfg(target_os = "windows")]
 
@@ -235,7 +242,7 @@ fn collect_and_apply(app: &AppHandle, label: &str, handle: &BlockerHandle) {
                     // Tắt chặn (toàn cục hoặc theo trang) phải trả lại những gì
                     // lượt tải trước đã ẩn, không chỉ ngừng ẩn thêm.
                     if !blocker.0.enabled() {
-                        inject(&app_bg, &label_bg, "", false);
+                        inject(&app_bg, &label_bg, "", "", false);
                         return;
                     }
                     let url = page_url(&app_bg, &label_bg);
@@ -244,19 +251,20 @@ fn collect_and_apply(app: &AppHandle, label: &str, handle: &BlockerHandle) {
                         return;
                     }
                     if blocker.0.is_url_site_disabled(&url) {
-                        inject(&app_bg, &label_bg, "", false);
+                        inject(&app_bg, &label_bg, "", "", false);
                         return;
                     }
                     let Some(engine) = blocker.0.snapshot_engine() else {
                         return;
                     };
                     let dynamic = crate::cosmetic::is_high_risk(&url);
-                    let css = crate::cosmetic::stylesheet(&engine, &url, &classes, &ids);
+                    let fill = crate::cosmetic::apply(&engine, &url, &classes, &ids);
                     log::debug!(
-                        "[{label_bg}] ẩn {} quy tắc thẩm mỹ",
-                        crate::cosmetic::count(&css)
+                        "[{label_bg}] ẩn {} quy tắc thẩm mỹ, scriptlet dài {} ký tự",
+                        crate::cosmetic::count(&fill.css),
+                        fill.scriptlets.len()
                     );
-                    inject(&app_bg, &label_bg, &css, dynamic);
+                    inject(&app_bg, &label_bg, &fill.css, &fill.scriptlets, dynamic);
                 }));
                 Ok(())
             },
@@ -266,22 +274,32 @@ fn collect_and_apply(app: &AppHandle, label: &str, handle: &BlockerHandle) {
     });
 }
 
-/// Chèn CSS. Phải quay về luồng UI vì script chạy trên webview.
+/// Ghép một lần chèn cho trang: CSS (hoặc lệnh xoá CSS cũ) rồi tới scriptlet.
+/// Tách khỏi `inject` để test được mà không cần WebView2.
+fn page_script(css: &str, scriptlets: &str, dynamic: bool) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    // Rỗng nghĩa là không còn gì để ẩn: xoá CSS cũ thay vì ghi đè bằng chuỗi rỗng,
+    // để trang không giữ lại phần tử đã bị ẩn động.
+    if css.is_empty() {
+        parts.push(RESET_SCRIPT.to_string());
+    } else {
+        parts.push(apply_script(css, dynamic));
+    }
+    if !scriptlets.is_empty() {
+        parts.push(crate::cosmetic::scriptlets::wrap(scriptlets));
+    }
+    parts.join("\n")
+}
+
+/// Chèn CSS + scriptlet. Phải quay về luồng UI vì script chạy trên webview.
 /// Dùng `Webview::eval` của Tauri (nó gọi đúng ExecuteScript bên trong) thay vì
 /// tự dựng completed handler: cùng việc, ít chỗ sai hơn nhiều.
-fn inject(app: &AppHandle, label: &str, css: &str, dynamic: bool) {
+fn inject(app: &AppHandle, label: &str, css: &str, scriptlets: &str, dynamic: bool) {
     let Some(webview) = app.get_webview(label) else {
         return;
     };
-    // Rỗng nghĩa là không còn gì để ẩn: xoá CSS cũ thay vì ghi đè bằng chuỗi rỗng,
-    // để trang không giữ lại phần tử đã bị ẩn động.
-    let script = if css.is_empty() {
-        RESET_SCRIPT.to_string()
-    } else {
-        apply_script(css, dynamic)
-    };
-    if let Err(e) = webview.eval(script) {
-        log::debug!("[{label}] chèn CSS thẩm mỹ thất bại: {e}");
+    if let Err(e) = webview.eval(page_script(css, scriptlets, dynamic)) {
+        log::debug!("[{label}] chèn bộ lọc thẩm mỹ thất bại: {e}");
     }
 }
 
@@ -336,6 +354,19 @@ mod tests {
             !script.contains("tauri"),
             "không được lộ API ứng dụng: {script}"
         );
+    }
+
+    #[test]
+    fn page_script_keeps_css_and_scriptlets_together() {
+        // Không có gì để ẩn và không có scriptlet: vẫn phải trả trang về trạng thái cũ.
+        assert_eq!(page_script("", "", false), RESET_SCRIPT);
+        let both = page_script(".promo{display:none!important;}", "try {} catch (e) {}", true);
+        assert!(both.contains("__bytwina_cosmetic__"), "{both}");
+        assert!(both.contains("__bytwina_scriptlets__"), "{both}");
+        // Chỉ có scriptlet (trang không có selector nào): CSS vẫn được reset trước.
+        let only_scriptlet = page_script("", "try {} catch (e) {}", false);
+        assert!(only_scriptlet.starts_with(RESET_SCRIPT), "{only_scriptlet}");
+        assert!(only_scriptlet.contains("__bytwina_scriptlets__"), "{only_scriptlet}");
     }
 
     #[test]

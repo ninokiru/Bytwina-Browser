@@ -21,8 +21,10 @@ có crates.io/npm, nên CI là nơi kiểm tra duy nhất.
 
 ## Chặn quảng cáo
 - [ ] Luật ẩn phần tử chung (`.advert` không kèm tên miền) chưa khớp; luật theo tên miền đã chạy.
-- [ ] Scriptlet (`##+js(...)`): crate chỉ trả mô tả JSON, cần bộ resource của uBO nên chưa làm;
-  bộ đếm theo từng tab đã có.
+- [ ] Scriptlet (`##+js(...)`): đã có bộ viết tay 8 scriptlet phổ biến (`cosmetic/scriptlets/`),
+  nhưng chèn ở `NavigationCompleted` nên chỉ chặn được hành vi xảy ra SAU khi trang tải xong;
+  document-start (đăng ký/gỡ `AddScriptToExecuteOnDocumentCreated` mỗi navigation) chưa làm.
+  Bộ đếm theo từng tab đã có.
 
 ## Trình duyệt
 - [ ] Reader mode (cần chèn script/CSS vào trang; chưa chọn cách làm).

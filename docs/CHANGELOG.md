@@ -17,6 +17,13 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   sách, tắt/bật một danh sách, lưu luật riêng hay đổi công tắc chặn, Rust áp lại bộ
   lọc thẩm mỹ cho mọi tab đang mở (cosmetic::refresh_all) thay vì đợi lượt tải sau.
   CHƯA kiểm chứng runtime.
+- **Scriptlet `##+js(...)` cho bộ chặn quảng cáo**: engine nay mang sẵn 8 scriptlet viết tay
+  theo đúng tên và thứ tự tham số của uBlock Origin — `set-constant`, `abort-on-property-read`,
+  `no-web-rtc`, `window.open-defuser`, `prevent-fetch`, `json-prune`, `no-setTimeout-if`,
+  `no-setInterval-if` (kèm tên viết tắt `set`, `aopr`, `nowebrtc`, `popup`, `no-fetch-if`) — nên
+  luật `##+js(...)` của EasyList/ABPVN chạy thật thay vì bị bỏ qua; tên lạ vẫn bỏ qua im lặng.
+  Script chạy sau khi trang tải xong (cùng lượt với CSS) nên chỉ chặn được hành vi xảy ra sau
+  đó, và mỗi bộ chỉ chạy một lần trên một trang. CHƯA kiểm chứng runtime.
 - **Mở lại tab vừa đóng (Ctrl+Shift+T)**: danh sách nhớ 10 tab gần nhất nằm ở Rust
   nên giữ nguyên tiêu đề và không mất khi toolbar nạp lại; chế độ riêng tư và tab
   trống không được nhớ. Menu ⋮ có thêm mục "Mở lại tab vừa đóng". CHƯA kiểm chứng

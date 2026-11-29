@@ -7,7 +7,10 @@
 - `browser.rs`: tab, ghim, riêng tư, lịch sử back/forward, giới hạn lịch sử, tên file tải xuống.
 - `downloads.rs`: cấp id tăng dần, bỏ qua tổng byte ≤ 0, chốt bản ghi khi xong.
 - `filters.rs`: chặn request theo cú pháp ABP, ngoại lệ `@@`, tắt theo trang, danh sách bị tắt (engine bỏ qua nhưng vẫn liệt kê), `custom.txt` không tắt được, cache engine cũ bị bỏ.
-- `cosmetic.rs`: CSS thẩm mỹ theo tên miền, `$generichide`, ngoại lệ `#@#`, mỗi luật một khối; `cosmetic/webview2.rs`: script đọc class/id và script trả trang chỉ chạm DOM.
+- `cosmetic.rs`: CSS thẩm mỹ theo tên miền, `$generichide`, ngoại lệ `#@#`, mỗi luật một khối;
+  `cosmetic/scriptlets/mod.rs`: bộ scriptlet có thật trong engine (kể cả nhánh cache), tên/alias
+  không trùng, nội dung base64 bắt đầu bằng `function`, không chạm API ứng dụng, mã chống chạy lặp;
+  `cosmetic/webview2.rs`: script đọc class/id, script trả trang, ghép CSS + scriptlet một lượt.
 - `backup.rs`: tên tệp không hợp lệ, tạo/liệt kê/xoá bản lưu, khôi phục áp dụng ở lần mở CSDL sau, marker chỉ dùng một lần.
 - Chạy: `cargo test --all-targets` trong `apps/desktop/src-tauri` (CI đã có bước này).
 
@@ -27,6 +30,7 @@
 - [ ] Chuyển động: tab mới hiện dần; bảng ⋮ trượt vào khi mở và thu về góc khi đóng; chip nhắc quyền trượt vào; bật Giảm chuyển động trong Cài đặt thì các hiệu ứng này tắt.
 - [ ] Cài đặt → Chặn quảng cáo: tắt danh sách abpvn rồi mở lại một trang báo Việt có quảng cáo → thấy khác so với lúc bật; bật lại; khởi động lại app vẫn giữ lựa chọn.
 - [ ] Đang mở trang bị ẩn phần tử quảng cáo, tắt công tắc chặn (hoặc tắt chặn cho trang đó trong bảng khiên): phần tử hiện lại ngay, không cần tải lại.
+- [ ] Scriptlet: mở một trang có luật `##+js(...)` (ví dụ báo Việt có `set-constant`/`prevent-fetch`), DevTools → Console gõ `window.__bytwina_scriptlets__` phải ra một số; F5 lại trang vẫn đúng một lượt chạy, không chồng chất; tắt chặn rồi áp lại thì không chạy thêm.
 - [ ] "Mở thư mục danh sách" mở đúng thư mục chứa các .txt; bấm "Cập nhật danh sách" thì mốc "Cập nhật lần cuối" đổi và khởi động lại app không tải lại ngay.
 - [ ] Mở 10 tab trong 1 giờ: không crash, RAM không tăng liên tục.
 - [ ] Tải một file (PDF, ZIP): có trong panel ⤓, file nằm trong Downloads, không ghi đè file cũ.

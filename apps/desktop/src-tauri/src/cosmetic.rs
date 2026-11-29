@@ -7,20 +7,33 @@
 //!   trang trước. Nếu trang có ngoại lệ `$generichide` thì bỏ qua bước này.
 //!
 //! Kết quả là một khối CSS `display:none!important`. Procedural filters
-//! (`:has()`, `:upward()`…) và scriptlet KHÔNG được xử lý ở đây: crate chỉ trả về
-//! mô tả JSON, việc match DOM phải viết tay trong JS — để riêng, không làm nửa vời.
+//! (`:has()`, `:upward()`…) vẫn KHÔNG được xử lý: crate chỉ trả mô tả JSON, việc
+//! match DOM phải viết tay trong JS. Scriptlet thì đã có: engine trả sẵn một chuỗi
+//! JS trong `injected_script`, xem `scriptlets`.
 
 use std::collections::HashSet;
 
 use adblock::engine::Engine;
 
-/// Điểm nối WebView2: đọc class/id của trang rồi chèn CSS.
+/// Scriptlet `##+js(...)`: bộ định nghĩa hàm đi kèm và mã chống chạy lặp.
+pub mod scriptlets;
+
+/// Điểm nối WebView2: đọc class/id của trang rồi chèn CSS và scriptlet.
 #[cfg(target_os = "windows")]
 pub mod webview2;
 
-/// CSS chèn vào trang. Rỗng nếu không có gì để ẩn.
-pub fn stylesheet(engine: &Engine, url: &str, classes: &[String], ids: &[String]) -> String {
+/// Kết quả cho một trang: CSS ẩn phần tử và JS scriptlet, mỗi thứ rỗng khi không có.
+#[derive(Default)]
+pub struct Cosmetic {
+    pub css: String,
+    pub scriptlets: String,
+}
+
+/// Một lượt tra cho một URL: CSS và scriptlet dùng chung một lần gọi
+/// `url_cosmetic_resources` (mỗi lần gọi đều dựng lại vài `HashSet`).
+pub fn apply(engine: &Engine, url: &str, classes: &[String], ids: &[String]) -> Cosmetic {
     let resources = engine.url_cosmetic_resources(url);
+    let scriptlets = resources.injected_script.clone();
     let mut selectors: Vec<String> = resources.hide_selectors.iter().cloned().collect();
 
     // Luật chung chỉ tra được khi biết class/id của trang; sinh ra từ chính DOM
@@ -60,17 +73,21 @@ pub fn stylesheet(engine: &Engine, url: &str, classes: &[String], ids: &[String]
     selectors.sort();
     selectors.dedup();
     if selectors.is_empty() {
-        return String::new();
+        return Cosmetic {
+            css: String::new(),
+            scriptlets,
+        };
     }
     // Mỗi selector một dòng, ngăn cách bằng dấu phẩy: nếu một selector lỗi thời
     // với engine CSS của WebView2 thì các selector khác vẫn còn hiệu lực? Không —
     // CSS gộp dấu phẩy sẽ bỏ cả khối. Tách từng cái một là đánh đổi kích thước lấy
     // độ bền, đáng vì số quy tắc mỗi trang thường nhỏ.
-    selectors
+    let css = selectors
         .iter()
         .map(|s| format!("{s}{{display:none!important;}}"))
         .collect::<Vec<_>>()
-        .join("")
+        .join("");
+    Cosmetic { css, scriptlets }
 }
 
 pub fn is_high_risk(url: &str) -> bool {
@@ -187,7 +204,7 @@ mod tests {
     #[test]
     fn domain_rules_hide_without_help_from_the_page() {
         let e = engine("news.example##.promo\n");
-        let css = stylesheet(&e, "https://news.example/article", &[], &[]);
+        let css = apply(&e, "https://news.example/article", &[], &[]).css;
         assert!(css.contains(".promo"), "{css}");
         assert_eq!(count(&css), 1);
     }
@@ -231,14 +248,15 @@ mod tests {
     #[test]
     fn generic_input_never_breaks_domain_rules() {
         let e = engine("any.test##.promo\n");
-        let none = stylesheet(&e, "https://any.test/", &[], &[]);
+        let none = apply(&e, "https://any.test/", &[], &[]).css;
         assert_eq!(none, ".promo{display:none!important;}");
-        let with_page = stylesheet(
+        let with_page = apply(
             &e,
             "https://any.test/",
             &["advert".to_string()],
             &["sponsor".to_string()],
-        );
+        )
+        .css;
         assert!(with_page.contains(".promo"), "{with_page}");
         assert_eq!(count(&with_page), 1, "{with_page}");
     }
@@ -260,14 +278,14 @@ mod tests {
     #[test]
     fn exception_selector_wins_over_generic_rule() {
         let e = engine(".ad\nhide.me#@#.ad\n");
-        let css = stylesheet(&e, "https://hide.me/", &["ad".to_string()], &[]);
+        let css = apply(&e, "https://hide.me/", &["ad".to_string()], &[]).css;
         assert!(!css.contains(".ad"), "{css}");
     }
 
     #[test]
     fn domain_specific_rules_survive_generichide() {
         let e = engine(".advert\nhide.me##.keepme\n@@||hide.me$generichide\n");
-        let css = stylesheet(&e, "https://hide.me/", &[], &[]);
+        let css = apply(&e, "https://hide.me/", &[], &[]).css;
         assert!(css.contains(".keepme"), "{css}");
         assert!(!css.contains(".advert"), "{css}");
     }
@@ -275,7 +293,7 @@ mod tests {
     #[test]
     fn each_rule_is_emitted_separately_and_deduped() {
         let e = engine("a.test##.x\na.test##.y\n");
-        let css = stylesheet(&e, "https://a.test/", &[], &[]);
+        let css = apply(&e, "https://a.test/", &[], &[]).css;
         assert_eq!(count(&css), 2, "{css}");
         assert!(!css.contains(".x,.y"), "không được gộp dấu phẩy: {css}");
     }
@@ -283,8 +301,45 @@ mod tests {
     #[test]
     fn empty_engine_produces_no_css() {
         let e = engine("! chỉ comment\n");
-        assert!(stylesheet(&e, "https://a.test/", &["x".to_string()], &[]).is_empty());
+        assert!(apply(&e, "https://a.test/", &["x".to_string()], &[]).css.is_empty());
         assert_eq!(count(""), 0);
+    }
+
+    /// Luật `+js(...)` phổ biến phải ra được lời gọi hàm của ta; scriptlet không
+    /// có trong bộ thì bị bỏ qua im lặng (đúng như trước đây với mọi luật +js).
+    #[test]
+    fn known_scriptlet_becomes_an_injection() {
+        let mut e = engine("a.test##+js(set-constant, adBlockDetected, false)\n");
+        e.use_resources(scriptlets::resources());
+        let out = apply(&e, "https://a.test/", &[], &[]);
+        assert!(
+            out.scriptlets.contains("bytwina_set_constant"),
+            "{}",
+            out.scriptlets
+        );
+        assert!(out.css.is_empty(), "{}", out.css);
+    }
+
+    #[test]
+    fn unknown_scriptlet_is_ignored() {
+        let mut e = engine("a.test##+js(no-such-scriptlet, x)\n");
+        e.use_resources(scriptlets::resources());
+        assert!(apply(&e, "https://a.test/", &[], &[])
+            .scriptlets
+            .is_empty());
+    }
+
+    /// Đường production: `Blocker::load` (cả nhánh đọc cache engine) phải gắn bộ
+    /// scriptlet, nếu không thì tính năng chỉ có trong test.
+    #[test]
+    fn production_engine_has_scriptlet_resources() {
+        let e = production_engine("a.test##+js(prevent-fetch, ads.js)\n");
+        let out = apply(&e, "https://a.test/", &[], &[]);
+        assert!(
+            out.scriptlets.contains("bytwina_prevent_fetch"),
+            "{}",
+            out.scriptlets
+        );
     }
 
     #[test]
