@@ -134,6 +134,12 @@ fn main() {
                         blocker.0.set_site_disabled(&host, true);
                     }
                 }
+                // Danh sách người dùng đã tắt phải có trước khi engine được nạp.
+                if let Ok(Some(list)) = db.get_setting("adblockListsOff") {
+                    for name in serde_json::from_str::<Vec<String>>(&list).unwrap_or_default() {
+                        blocker.0.set_list_disabled(&name, true);
+                    }
+                }
             }
             app.manage(blocker.clone());
             {

@@ -17,6 +17,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager, Webview};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -50,6 +51,19 @@ const COLLECT_SCRIPT: &str = concat!(
     "}}}",
     "return out;};",
     "return JSON.stringify([pick('[class]','className'), pick('[id]','id')]);",
+    "})()"
+);
+
+/// Trả trang về trạng thái trước khi bị ẩn: xoá CSS và bỏ ẩn động. Thiếu bước này
+/// thì tắt chặn, tắt theo trang hay tắt một danh sách vẫn để trang bị ẩn phần tử.
+const RESET_SCRIPT: &str = concat!(
+    "(() => {",
+    "const el = document.getElementById('__bytwina_cosmetic__');",
+    "if (el) el.textContent = '';",
+    "document.querySelectorAll('[data-bytwina-hidden]').forEach((n) => {",
+    "n.removeAttribute('data-bytwina-hidden');",
+    "n.style.removeProperty('display');",
+    "});",
     "})()"
 );
 
@@ -106,6 +120,28 @@ thread_local! {
     > = RefCell::new(HashMap::new());
 }
 
+/// Nhãn các webview đang gắn bộ lọc. Chỉ có chuỗi nên chia sẻ được giữa các luồng;
+/// REGISTRATIONS giữ giao diện COM nên phải nằm lại thread-local của luồng UI.
+static ATTACHED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+fn remember_attached(label: &str) {
+    let mut labels = match ATTACHED.lock() {
+        Ok(l) => l,
+        Err(e) => e.into_inner(),
+    };
+    if !labels.iter().any(|l| l == label) {
+        labels.push(label.to_string());
+    }
+}
+
+fn forget_attached(label: &str) {
+    let mut labels = match ATTACHED.lock() {
+        Ok(l) => l,
+        Err(e) => e.into_inner(),
+    };
+    labels.retain(|l| l != label);
+}
+
 pub fn attach(webview: &Webview<tauri::Wry>, app: AppHandle, handle: BlockerHandle) {
     let label = webview.label().to_string();
     let _ = webview.with_webview(move |pv| {
@@ -143,9 +179,12 @@ pub fn attach(webview: &Webview<tauri::Wry>, app: AppHandle, handle: BlockerHand
         let handler = NavigationCompletedEventHandler::create(closure);
         let mut token: i64 = 0;
         match unsafe { core2.add_NavigationCompleted(&handler, &mut token) } {
-            Ok(()) => REGISTRATIONS.with(|r| {
-                r.borrow_mut().insert(label.clone(), (handler, token));
-            }),
+            Ok(()) => {
+                REGISTRATIONS.with(|r| {
+                    r.borrow_mut().insert(label.clone(), (handler, token));
+                });
+                remember_attached(&label);
+            }
             Err(e) => log::error!("[{label}] đăng ký NavigationCompleted thất bại: {e}"),
         }
     });
@@ -153,6 +192,7 @@ pub fn attach(webview: &Webview<tauri::Wry>, app: AppHandle, handle: BlockerHand
 
 pub fn detach(webview: &Webview<tauri::Wry>) {
     let label = webview.label().to_string();
+    forget_attached(&label);
     let _ = webview.with_webview(move |pv| {
         let Some((_, token)) = REGISTRATIONS.with(|r| r.borrow_mut().remove(&label)) else {
             return;
@@ -192,19 +232,26 @@ fn collect_and_apply(app: &AppHandle, label: &str, handle: &BlockerHandle) {
                 let label_bg = label_bg.clone();
                 // Tra engine + ghép CSS: hàng nghìn selector không được giữ luồng UI.
                 drop(tauri::async_runtime::spawn_blocking(move || {
-                    let Some(engine) = blocker.0.snapshot_engine() else {
+                    // Tắt chặn (toàn cục hoặc theo trang) phải trả lại những gì
+                    // lượt tải trước đã ẩn, không chỉ ngừng ẩn thêm.
+                    if !blocker.0.enabled() {
+                        inject(&app_bg, &label_bg, "", false);
                         return;
-                    };
+                    }
                     let url = page_url(&app_bg, &label_bg);
                     // about:blank chỉ là chỗ trống lúc tạo tab lười.
                     if url.is_empty() || url == crate::navigation::NEW_TAB_URL {
                         return;
                     }
-                    let dynamic = crate::cosmetic::is_high_risk(&url);
-                    let css = crate::cosmetic::stylesheet(&engine, &url, &classes, &ids);
-                    if css.is_empty() && !dynamic {
+                    if blocker.0.is_url_site_disabled(&url) {
+                        inject(&app_bg, &label_bg, "", false);
                         return;
                     }
+                    let Some(engine) = blocker.0.snapshot_engine() else {
+                        return;
+                    };
+                    let dynamic = crate::cosmetic::is_high_risk(&url);
+                    let css = crate::cosmetic::stylesheet(&engine, &url, &classes, &ids);
                     log::debug!(
                         "[{label_bg}] ẩn {} quy tắc thẩm mỹ",
                         crate::cosmetic::count(&css)
@@ -226,9 +273,38 @@ fn inject(app: &AppHandle, label: &str, css: &str, dynamic: bool) {
     let Some(webview) = app.get_webview(label) else {
         return;
     };
-    if let Err(e) = webview.eval(apply_script(css, dynamic)) {
+    // Rỗng nghĩa là không còn gì để ẩn: xoá CSS cũ thay vì ghi đè bằng chuỗi rỗng,
+    // để trang không giữ lại phần tử đã bị ẩn động.
+    let script = if css.is_empty() {
+        RESET_SCRIPT.to_string()
+    } else {
+        apply_script(css, dynamic)
+    };
+    if let Err(e) = webview.eval(script) {
         log::debug!("[{label}] chèn CSS thẩm mỹ thất bại: {e}");
     }
+}
+
+/// Áp lại bộ lọc cho mọi tab đang mở: đổi danh sách, sửa luật riêng hay bật/tắt
+/// chặn phải thấy ngay, không bắt người dùng tải lại trang.
+pub fn refresh_all(app: &AppHandle) {
+    let labels = match ATTACHED.lock() {
+        Ok(l) => l.clone(),
+        Err(e) => e.into_inner().clone(),
+    };
+    if labels.is_empty() {
+        return;
+    }
+    // Lệnh IPC chạy ở luồng khác; ExecuteScript phải chạy trên luồng UI.
+    let app_bg = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let Some(handle) = app_bg.try_state::<BlockerHandle>() else {
+            return;
+        };
+        for label in labels {
+            collect_and_apply(&app_bg, &label, &handle);
+        }
+    });
 }
 
 /// `[["a","b"],["c"]]` -> (classes, ids). JSON hỏng hoặc sai hình dạng: coi như
@@ -260,6 +336,18 @@ mod tests {
             !script.contains("tauri"),
             "không được lộ API ứng dụng: {script}"
         );
+    }
+
+    #[test]
+    fn reset_script_only_touches_the_dom() {
+        assert!(RESET_SCRIPT.contains("__bytwina_cosmetic__"));
+        assert!(RESET_SCRIPT.contains("data-bytwina-hidden"));
+        for forbidden in ["fetch", "XMLHttpRequest", "window.cr", "postMessage"] {
+            assert!(
+                !RESET_SCRIPT.contains(forbidden),
+                "script reset không được chứa {forbidden}"
+            );
+        }
     }
 
     #[test]

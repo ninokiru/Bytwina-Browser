@@ -5,6 +5,18 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 ## Chưa phát hành
 
 ### Thêm
+- **Tắt/bật từng danh sách chặn quảng cáo**: Cài đặt → Chặn quảng cáo liệt kê từng
+  danh sách với ô chọn; tắt một danh sách thì engine dựng lại không có nó (file vẫn
+  nằm trên đĩa và vẫn hiện trong danh sách để bật lại). Luật riêng custom.txt không
+  nằm trong diện tắt. Lựa chọn lưu ở setting adblockListsOff và được nạp trước khi
+  engine khởi động. CHƯA kiểm chứng runtime.
+- **Mở thư mục danh sách, xem mốc cập nhật**: nút "Mở thư mục danh sách" (đường dẫn
+  do Rust giữ) để thả thêm file .txt của người dùng, và Cài đặt hiện "Cập nhật lần
+  cuối" bên cạnh số request đã chặn.
+- **Đổi danh sách/luật có hiệu lực ngay trên tab đang mở**: sau khi cập nhật danh
+  sách, tắt/bật một danh sách, lưu luật riêng hay đổi công tắc chặn, Rust áp lại bộ
+  lọc thẩm mỹ cho mọi tab đang mở (cosmetic::refresh_all) thay vì đợi lượt tải sau.
+  CHƯA kiểm chứng runtime.
 - **Mở lại tab vừa đóng (Ctrl+Shift+T)**: danh sách nhớ 10 tab gần nhất nằm ở Rust
   nên giữ nguyên tiêu đề và không mất khi toolbar nạp lại; chế độ riêng tư và tab
   trống không được nhớ. Menu ⋮ có thêm mục "Mở lại tab vừa đóng". CHƯA kiểm chứng
@@ -30,6 +42,15 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   runtime.
 
 ### Sửa
+- **Bộ lọc thẩm mỹ vẫn ẩn phần tử khi đã tắt chặn**: luồng hỏi class/id rồi chèn CSS
+  không kiểm tra công tắc chặn hay danh sách trang đã tắt, nên "tắt chặn quảng cáo"
+  chỉ ngừng chặn request còn phần tử đã ẩn vẫn bị ẩn. Nay tắt chặn (toàn cục hoặc
+  theo trang) thì chèn script trả trang về như cũ, và trang được áp lại ngay khi đổi
+  công tắc.
+- **Bấm "Cập nhật danh sách" không ghi mốc thời gian**: mốc adblockLastUpdate chỉ
+  được ghi ở nhánh tự cập nhật lúc khởi động, nên sau khi bấm cập nhật tay, lần chạy
+  sau vẫn thấy mốc cũ và tải lại toàn bộ danh sách ngay. Nay lệnh adblock_update ghi
+  mốc và trả về updated.
 - **Mở tệp đã tải không mở được**: nút "Mở tệp"/"Thư mục" (bảng ⤓ và thông báo góc
   màn hình) đi qua `file_open_external`, mà lệnh đó chỉ mở tệp người dùng tự chọn
   trong hộp thoại, nên luôn báo "tệp này chưa được chọn trong phiên hiện tại". Nay

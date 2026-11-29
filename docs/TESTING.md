@@ -6,6 +6,8 @@
 - `errors.rs`: `should_report` (bỏ qua `about:blank`, URL rỗng, lần tải bị huỷ), `escape_html`, `page_html` (không sinh thẻ `<html>`).
 - `browser.rs`: tab, ghim, riêng tư, lịch sử back/forward, giới hạn lịch sử, tên file tải xuống.
 - `downloads.rs`: cấp id tăng dần, bỏ qua tổng byte ≤ 0, chốt bản ghi khi xong.
+- `filters.rs`: chặn request theo cú pháp ABP, ngoại lệ `@@`, tắt theo trang, danh sách bị tắt (engine bỏ qua nhưng vẫn liệt kê), `custom.txt` không tắt được, cache engine cũ bị bỏ.
+- `cosmetic.rs`: CSS thẩm mỹ theo tên miền, `$generichide`, ngoại lệ `#@#`, mỗi luật một khối; `cosmetic/webview2.rs`: script đọc class/id và script trả trang chỉ chạm DOM.
 - `backup.rs`: tên tệp không hợp lệ, tạo/liệt kê/xoá bản lưu, khôi phục áp dụng ở lần mở CSDL sau, marker chỉ dùng một lần.
 - Chạy: `cargo test --all-targets` trong `apps/desktop/src-tauri` (CI đã có bước này).
 
@@ -23,6 +25,9 @@
 - [ ] Phím tắt khi tiêu điểm trong trang: Ctrl+T, Ctrl+W, Ctrl+L, Ctrl+R vẫn chạy (không bị trang nuốt).
 - [ ] Ctrl+Shift+T: đóng 2 tab rồi mở lại → tab quay lại đúng URL và đúng tiêu đề cũ, mới nhất trước; chế độ riêng tư không nhớ tab của phiên thường.
 - [ ] Chuyển động: tab mới hiện dần; bảng ⋮ trượt vào khi mở và thu về góc khi đóng; chip nhắc quyền trượt vào; bật Giảm chuyển động trong Cài đặt thì các hiệu ứng này tắt.
+- [ ] Cài đặt → Chặn quảng cáo: tắt danh sách abpvn rồi mở lại một trang báo Việt có quảng cáo → thấy khác so với lúc bật; bật lại; khởi động lại app vẫn giữ lựa chọn.
+- [ ] Đang mở trang bị ẩn phần tử quảng cáo, tắt công tắc chặn (hoặc tắt chặn cho trang đó trong bảng khiên): phần tử hiện lại ngay, không cần tải lại.
+- [ ] "Mở thư mục danh sách" mở đúng thư mục chứa các .txt; bấm "Cập nhật danh sách" thì mốc "Cập nhật lần cuối" đổi và khởi động lại app không tải lại ngay.
 - [ ] Mở 10 tab trong 1 giờ: không crash, RAM không tăng liên tục.
 - [ ] Tải một file (PDF, ZIP): có trong panel ⤓, file nằm trong Downloads, không ghi đè file cũ.
 - [ ] Tải file lớn: bảng Tải xuống hiện thanh tiến độ + số byte tăng dần; bấm Huỷ thì dừng và mục đó không còn ở danh sách đang chạy.

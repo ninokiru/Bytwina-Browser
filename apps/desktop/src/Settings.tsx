@@ -44,6 +44,7 @@ interface AdblockStatus {
   ready: boolean;
   blocked: number;
   lists: string[];
+  disabledLists: string[];
   disabledSites: string[];
   dir: string;
 }
@@ -133,6 +134,7 @@ export default function Settings({
   // Tên bản lưu đã xếp hàng khôi phục (chỉ áp dụng khi mở lại ứng dụng).
   const [restoreQueued, setRestoreQueued] = useState("");
   const [abBusy, setAbBusy] = useState(false);
+  const [abUpdated, setAbUpdated] = useState(0);
   // HTTPS-only: ép http:// thành https:// trước khi điều hướng.
   const [httpsOnly, setHttpsOnly] = useState(false);
   // Master–detail như Cốc Cốc/Chrome: mục lục chọn MỘT trang để hiện, không cuộn cả loạt.
@@ -155,6 +157,25 @@ export default function Settings({
     cmd("adblock_status")
       .then((s) => setAb(s as AdblockStatus))
       .catch(() => setAb(null));
+
+  // Mốc cập nhật danh sách (giây Unix, chuỗi trong CSDL). 0 = chưa lần nào.
+  const loadAdblockUpdated = () =>
+    cmd("settings_get", { key: "adblockLastUpdate" })
+      .then((v) => setAbUpdated(typeof v === "string" ? Number(v) || 0 : 0))
+      .catch(() => setAbUpdated(0));
+
+  // Tắt/bật một danh sách: Rust dựng lại engine rồi trả về danh sách mới.
+  const toggleAdblockList = (name: string, on: boolean) => {
+    setAbBusy(true);
+    void cmd("adblock_list", { name, off: on ? "0" : "1" })
+      .then(loadAdblock)
+      .catch((e) => setMessage(String(e)))
+      .finally(() => setAbBusy(false));
+  };
+
+  const openAdblockFolder = () => {
+    void cmd("adblock_open_folder").catch((e) => setMessage(String(e)));
+  };
 
   const loadCustomRules = () =>
     cmd("adblock_custom_get")
@@ -261,6 +282,7 @@ export default function Settings({
     void get("httpsOnly").then((v) => setHttpsOnly(v === "1")).catch(() => undefined);
     void get("reduceMotion").then((m) => setReduceMotion(m === "1"));
     void loadAdblock();
+    void loadAdblockUpdated();
     void loadPerms();
     void loadHttpOrigins();
     void loadBackups();
@@ -384,7 +406,11 @@ export default function Settings({
   const updateAdblock = () => {
     setAbBusy(true);
     void cmd("adblock_update")
-      .then(loadAdblock)
+      .then((v) => {
+        const updated = (v ?? {}) as { updated?: number };
+        setAbUpdated(typeof updated.updated === "number" ? updated.updated : 0);
+        return loadAdblock();
+      })
       .catch(() => undefined)
       .finally(() => setAbBusy(false));
   };
@@ -826,16 +852,38 @@ export default function Settings({
                 onChange={(e) => changeAdblock(e.target.checked)}
               />
             </label>
+            <p className="hint">{t("settings.adblockLists")}</p>
+            {ab && ab.lists.length > 0 ? (
+              <ul className="permission-list">
+                {ab.lists.map((name) => (
+                  <li key={name} className="permission-single">
+                    <span className="permission-origin">{name}</span>
+                    <input
+                      type="checkbox"
+                      aria-label={name}
+                      checked={!(ab.disabledLists ?? []).includes(name)}
+                      disabled={abBusy}
+                      onChange={(e) => toggleAdblockList(name, e.target.checked)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="hint">{t("settings.adblockNone")}</p>
+            )}
             <p className="hint">
-              {t("settings.adblockLists")}:{" "}
-              {ab && ab.lists.length > 0 ? ab.lists.join(", ") : t("settings.adblockNone")}
-            </p>
-            <p className="hint">
-              {t("settings.adblockBlocked")}: {ab?.blocked ?? 0}
+              {t("settings.adblockBlocked")}: {ab?.blocked ?? 0} ·{" "}
+              {t("settings.adblockUpdated")}:{" "}
+              {abUpdated > 0
+                ? new Date(abUpdated * 1000).toLocaleDateString()
+                : t("settings.adblockNever")}
             </p>
             <p className="hint">{t("settings.adblockHint")}</p>
             <button type="button" className="btn block" disabled={abBusy} onClick={updateAdblock}>
               {abBusy ? t("settings.adblockUpdating") : t("settings.adblockUpdate")}
+            </button>
+            <button type="button" className="btn block" onClick={openAdblockFolder}>
+              {t("settings.adblockFolder")}
             </button>
             <textarea
               className="field settings-custom-rules"

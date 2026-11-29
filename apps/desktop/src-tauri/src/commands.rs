@@ -1166,6 +1166,9 @@ pub async fn browser_command(
             let handle = app.state::<crate::filters::BlockerHandle>();
             handle.0.set_enabled(on);
             persist_setting(&app, "adblockEnabled", if on { "1" } else { "0" });
+            // Trang đang mở phải thấy hiệu lực ngay: bật thì ẩn phần tử quảng cáo,
+            // tắt thì trả lại những gì bộ lọc thẩm mỹ đã ẩn.
+            refresh_cosmetic(&app);
             Ok(Value::Null)
         }
         "adblock_site" => {
@@ -1173,6 +1176,7 @@ pub async fn browser_command(
             let off = arg("on")? == "1";
             let handle = app.state::<crate::filters::BlockerHandle>();
             handle.0.set_site_disabled(&host, off);
+            refresh_cosmetic(&app);
             let sites = handle.0.disabled_sites();
             persist_setting(
                 &app,
@@ -1188,13 +1192,53 @@ pub async fn browser_command(
             let downloaded = tauri::async_runtime::spawn_blocking(move || handle.update())
                 .await
                 .map_err(|e| e.to_string())??;
-            Ok(serde_json::json!({ "downloaded": downloaded }))
+            // Ghi mốc vừa cập nhật: thiếu nó thì lần khởi động sau thấy mốc cũ và
+            // tải lại toàn bộ danh sách ngay, dù người dùng vừa bấm cập nhật.
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            persist_setting(&app, "adblockLastUpdate", &now.to_string());
+            refresh_cosmetic(&app);
+            Ok(serde_json::json!({ "downloaded": downloaded, "updated": now }))
+        }
+        // Bật/tắt một danh sách: dựng lại engine rồi áp lại bộ lọc thẩm mỹ cho các
+        // tab đang mở, để thay đổi thấy được mà không phải tải lại trang.
+        "adblock_list" => {
+            let name = arg("name")?;
+            let off = arg("off")? == "1";
+            let handle = app.state::<crate::filters::BlockerHandle>().0.clone();
+            handle.set_list_disabled(&name, off);
+            let disabled = handle.disabled_lists();
+            persist_setting(
+                &app,
+                "adblockListsOff",
+                &serde_json::to_string(&disabled).unwrap_or_default(),
+            );
+            let lists = tauri::async_runtime::spawn_blocking(move || handle.reload())
+                .await
+                .map_err(|e| e.to_string())??;
+            refresh_cosmetic(&app);
+            Ok(serde_json::json!({ "lists": lists, "disabled": disabled }))
+        }
+        // Mở thư mục danh sách để người dùng thả file .txt của mình vào; đường dẫn
+        // do Rust giữ, không nhận từ webview.
+        "adblock_open_folder" => {
+            let dir = app
+                .state::<crate::filters::BlockerHandle>()
+                .0
+                .dir()
+                .to_path_buf();
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            tauri_plugin_opener::open_path(dir, None::<&str>).map_err(|e| e.to_string())?;
+            Ok(Value::Null)
         }
         "adblock_reload" => {
             let handle = app.state::<crate::filters::BlockerHandle>().0.clone();
             let lists = tauri::async_runtime::spawn_blocking(move || handle.reload())
                 .await
                 .map_err(|e| e.to_string())??;
+            refresh_cosmetic(&app);
             Ok(serde_json::json!({ "lists": lists }))
         }
         "adblock_custom_get" => {
@@ -1221,6 +1265,7 @@ pub async fn browser_command(
             let lists = tauri::async_runtime::spawn_blocking(move || handle.reload())
                 .await
                 .map_err(|e| e.to_string())??;
+            refresh_cosmetic(&app);
             Ok(serde_json::json!({ "lists": lists }))
         }
         // ===== M12: hệ thống =====
@@ -1647,6 +1692,16 @@ fn answer_permission(app: &AppHandle, id: u64, allowed: bool) -> Result<(), Stri
 
 /// Nền tảng khác chưa có điểm nối COM: lời hỏi sẽ không bao giờ tới frontend,
 /// nên hàm này chỉ tồn tại để bộ lệnh IPC dùng chung một đường.
+/// Áp lại bộ lọc thẩm mỹ cho mọi tab đang mở (đổi danh sách/luật/công tắc).
+/// Nền tảng khác chưa có điểm nối COM nên không có gì để áp.
+#[cfg(target_os = "windows")]
+fn refresh_cosmetic(app: &AppHandle) {
+    crate::cosmetic::webview2::refresh_all(app);
+}
+
+#[cfg(not(target_os = "windows"))]
+fn refresh_cosmetic(_app: &AppHandle) {}
+
 #[cfg(not(target_os = "windows"))]
 fn answer_permission(_app: &AppHandle, _id: u64, _allowed: bool) -> Result<(), String> {
     Ok(())

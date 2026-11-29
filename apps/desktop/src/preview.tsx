@@ -142,6 +142,9 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     if (args.key === "homeUrl") return "https://bytwina.dev/";
     if (args.key === "tabLayout") return vertical ? "vertical" : "horizontal";
     if (args.key === "onboardingDone") return onboarded ? "1" : "0";
+    if (args.key === "adblockLastUpdate") {
+      return String(Math.floor(Date.now() / 1000) - 86400 * 3);
+    }
     return null;
   },
   // bytwina://... navigation: emit browser://page event for internal pages.
@@ -175,11 +178,14 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     enabled: true,
     ready: true,
     blocked: 128,
-    lists: ["easylist", "easyprivacy", "ublock-filters", "abpvn"],
+    lists: ["easylist", "easyprivacy", "ublock-filters", "quick-fixes", "abpvn"],
+    disabledLists: ["quick-fixes"],
     disabledSites: ["shop.example.vn"],
     dir: "C:\\Users\\duong\\AppData\\Roaming\\dev.bytwina.browser\\filters",
   }),
-  adblock_update: () => ({ downloaded: 5 }),
+  adblock_update: () => ({ downloaded: 5, updated: Math.floor(Date.now() / 1000) }),
+  adblock_list: () => ({ lists: 5, disabled: [] }),
+  adblock_open_folder: () => null,
   // Hệ tiện ích: dữ liệu mẫu để xem giao diện, không chạy script thật.
   ext_list: () =>
     params.get("empty") === "1"

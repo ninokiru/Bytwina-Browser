@@ -88,6 +88,8 @@ pub struct BlockerStatus {
     /// Số request bị chặn từ lúc chạy.
     pub blocked: u64,
     pub lists: Vec<String>,
+    /// Danh sách người dùng đã tắt (còn nằm trên đĩa nhưng không nạp vào engine).
+    pub disabled_lists: Vec<String>,
     pub disabled_sites: Vec<String>,
     /// Thư mục chứa các file .txt; người dùng tự đặt danh sách vào đây ở bản hiện tại.
     pub dir: String,
@@ -99,6 +101,8 @@ pub struct Blocker {
     blocked: AtomicU64,
     blocked_by_tab: Mutex<HashMap<String, u64>>,
     disabled_sites: RwLock<Vec<String>>,
+    /// Tên các danh sách đã tắt (stem file .txt). custom.txt không tắt được.
+    disabled_lists: RwLock<Vec<String>>,
     /// Bản sao độ dài `disabled_sites` để luồng chặn bỏ qua kiểm tra theo tên miền
     /// khi người dùng chưa tắt chặn ở trang nào (đường gọi mỗi request).
     has_overrides: AtomicBool,
@@ -113,6 +117,7 @@ impl Blocker {
             blocked: AtomicU64::new(0),
             blocked_by_tab: Mutex::new(HashMap::new()),
             disabled_sites: RwLock::new(Vec::new()),
+            disabled_lists: RwLock::new(Vec::new()),
             has_overrides: AtomicBool::new(false),
             dir,
         }
@@ -187,12 +192,49 @@ impl Blocker {
         }
     }
 
+    /// Tắt/bật một danh sách đã tải. Tên là stem của file (easylist, abpvn...).
+    /// Luật riêng của người dùng (custom.txt) không nằm trong diện này: tắt nó
+    /// là xoá trắng ô nhập, không phải một tuỳ chọn.
+    pub fn set_list_disabled(&self, name: &str, off: bool) {
+        let name = name.to_ascii_lowercase();
+        if name == "custom" || name.is_empty() {
+            return;
+        }
+        let mut lists = match self.disabled_lists.write() {
+            Ok(l) => l,
+            Err(e) => e.into_inner(),
+        };
+        lists.retain(|l| l != &name);
+        if off {
+            lists.push(name);
+            lists.sort();
+        }
+    }
+
+    pub fn disabled_lists(&self) -> Vec<String> {
+        match self.disabled_lists.read() {
+            Ok(v) => v.clone(),
+            Err(e) => e.into_inner().clone(),
+        }
+    }
+
+    /// Trang này có bị người dùng tắt chặn không? Bộ lọc thẩm mỹ hỏi trước khi ẩn.
+    pub fn is_url_site_disabled(&self, url: &str) -> bool {
+        self.is_site_disabled_of(url)
+    }
+
+    /// Thư mục chứa các file .txt, để lệnh IPC mở nó trong Explorer.
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
     pub fn status(&self) -> BlockerStatus {
         BlockerStatus {
             enabled: self.enabled(),
             ready: self.ready(),
             blocked: self.blocked_count(),
             lists: list_names(&self.dir),
+            disabled_lists: self.disabled_lists(),
             disabled_sites: self.disabled_sites(),
             dir: self.dir.display().to_string(),
         }
@@ -205,7 +247,8 @@ impl Blocker {
             self.swap(engine);
             return Ok(());
         }
-        let sources = read_lists(&self.dir)?;
+        let off = self.disabled_lists();
+        let sources = read_lists(&self.dir, &off)?;
         if sources.is_empty() {
             return Ok(());
         }
@@ -217,7 +260,8 @@ impl Blocker {
 
     /// Dựng lại engine từ toàn bộ .txt trong thư mục, ghi đè cache.
     pub fn reload(&self) -> Result<usize, String> {
-        let sources = read_lists(&self.dir)?;
+        let off = self.disabled_lists();
+        let sources = read_lists(&self.dir, &off)?;
         let count = sources.len();
         let engine = build_engine(&sources);
         let _ = save_cache(&self.dir, &engine);
@@ -350,7 +394,8 @@ fn build_engine(sources: &[String]) -> Engine {
     Engine::new_with_filter_set(set)
 }
 
-fn read_lists(dir: &Path) -> Result<Vec<String>, String> {
+/// Đọc mọi .txt trong thư mục, trừ những danh sách người dùng đã tắt.
+fn read_lists(dir: &Path, off: &[String]) -> Result<Vec<String>, String> {
     let entries = match std::fs::read_dir(dir) {
         Ok(e) => e,
         Err(_) => return Ok(Vec::new()),
@@ -358,10 +403,18 @@ fn read_lists(dir: &Path) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.extension().and_then(|s| s.to_str()) == Some("txt") {
-            if let Ok(text) = std::fs::read_to_string(&path) {
-                out.push(text);
-            }
+        if path.extension().and_then(|s| s.to_str()) != Some("txt") {
+            continue;
+        }
+        if off.iter().any(|name| {
+            path.file_stem()
+                .and_then(|s| s.to_str())
+                .is_some_and(|stem| name.eq_ignore_ascii_case(stem))
+        }) {
+            continue;
+        }
+        if let Ok(text) = std::fs::read_to_string(&path) {
+            out.push(text);
         }
     }
     Ok(out)
@@ -707,5 +760,40 @@ mod tests {
         b.load().unwrap();
         assert!(!b.ready());
         assert!(!b.should_block("https://x.example/a.js", "https://y.example/", "script"));
+    }
+
+    #[test]
+    fn disabled_list_is_skipped_by_the_engine_but_still_listed() {
+        let b = blocker_with("||doubleclick.net^$script,third-party\n");
+        assert!(b.should_block(
+            "https://doubleclick.net/a.js",
+            "https://news.example/",
+            "script"
+        ));
+        b.set_list_disabled("test", true);
+        assert_eq!(b.disabled_lists(), vec!["test".to_string()]);
+        // Vẫn hiện trong giao diện để người dùng bật lại được.
+        assert!(b.status().lists.contains(&"test".to_string()));
+        b.reload().expect("dựng lại engine thất bại");
+        assert!(!b.should_block(
+            "https://doubleclick.net/a.js",
+            "https://news.example/",
+            "script"
+        ));
+        b.set_list_disabled("test", false);
+        b.reload().expect("dựng lại engine thất bại");
+        assert!(b.should_block(
+            "https://doubleclick.net/a.js",
+            "https://news.example/",
+            "script"
+        ));
+    }
+
+    #[test]
+    fn custom_rules_are_not_a_toggleable_list() {
+        let b = blocker_with("||ads.example^$script\n");
+        b.set_list_disabled("custom", true);
+        b.set_list_disabled("", true);
+        assert!(b.disabled_lists().is_empty());
     }
 }
