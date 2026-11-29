@@ -1,5 +1,8 @@
 # Quyết định kiến trúc (ADR)
 
+Kế hoạch chia mốc M0–M15 đã bỏ; số mốc còn trong tiêu đề ADR chỉ là mốc lịch sử,
+không còn dùng để lập kế hoạch. Việc còn mở xem [ROADMAP.md](ROADMAP.md).
+
 ## ADR-001: Dùng Window::add_child để đặt WebView2 native trong cửa sổ
 
 - **Trạng thái:** Chấp nhận cho M0–M2; cần đánh giá lại trước production.
@@ -130,7 +133,7 @@
   - Schema v2 thêm cột `pinned` và `group_name` vào `session_tabs`; DB bản cũ tự `ALTER TABLE` khi mở. Hai bảng M3/M10 (`downloads`, `reading_list`) vào cùng hệ thống migration.
   - `private_set` đóng mọi webview và tạo lại, tab nạp lại URL hiện hành với profile InPrivate (hoặc profile thường khi tắt).
 - **Đánh đổi:** đổi chế độ riêng tư làm mất trạng thái tạm của trang (vị trí cuộn, form đang nhập). Chấp nhận vì đúng ngữ nghĩa riêng tư hơn là giữ trạng thái mà cookie vẫn dùng chung.
-- **Giới hạn còn lại:** WebView2 vẫn dùng chung user data folder trên đĩa; chưa tách profile (xem ROADMAP M2).
+- **Giới hạn còn lại:** WebView2 vẫn dùng chung user data folder trên đĩa; chưa tách profile (xem [ROADMAP.md](ROADMAP.md)).
 
 ## ADR-013: Bảng nổi phủ toàn cửa sổ bằng cách nới webview toolbar
 

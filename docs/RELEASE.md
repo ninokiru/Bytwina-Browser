@@ -40,7 +40,7 @@ Quy tắc bắt buộc của script (vì Cargo/Tauri dùng `semver::Version`):
 
 Bản vá nội bộ (không phát hành) do `npm run build:patch` sinh: `0.0.1-bytw.YYMMDD.bNN` — ví dụ `0.0.1-bytw.261124.b01`. Tiền tố `b` giữ số 0 ở đầu mà vẫn là SemVer hợp lệ; đặt `BUILD_NUM=7` để đánh số bản trong ngày. Lệnh này ghi đồng bộ cả 6 chỗ nên repo vẫn xanh CI sau khi build bản vá.
 
-## Cập nhật tự động (M14)
+## Cập nhật tự động
 
 Menu ⋮ → "Cập nhật Bytwina" hỏi `latest.json` của release mới nhất, rồi tải và cài tệp NSIS sau khi xác minh chữ ký minisign. Khoá công khai nằm trong `tauri.conf.json` → `plugins.updater.pubkey`; chỉ CI chèn, từ secret.
 

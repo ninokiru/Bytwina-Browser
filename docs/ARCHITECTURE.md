@@ -52,7 +52,7 @@ chỉ ghép chúng thành bức tranh tổng thể.
 | `navigation.rs` | Chuẩn hóa URL, trang nội bộ `bytwina://…`, chặn origin của chính app, cổng HTTP theo origin (`HttpGuard`, ADR-018) |
 | `errors.rs`, `errors/webview2.rs` | Trang lỗi khi `NavigationCompleted` báo hỏng; thay DOM thay vì `NavigateToString` (ADR-018) |
 | `filters.rs`, `filters/webview2.rs` | Chặn request bằng adblock-rust qua `WebResourceRequested` (ADR-015) |
-| `cosmetic.rs`, `cosmetic/webview2.rs` | Ẩn phần tử bằng CSS sau khi tải trang (M4b) |
+| `cosmetic.rs`, `cosmetic/webview2.rs` | Ẩn phần tử bằng CSS sau khi tải trang |
 | `permissions.rs`, `permissions/webview2.rs` | `PermissionRequested`: hỏi người dùng, nhớ theo origin |
 | `passwords.rs` | Kho mật khẩu: Argon2id + AES-256-GCM, khóa chỉ trong RAM |
 | `db.rs` | SQLite (rusqlite bundled, ADR-005): lịch sử, dấu trang, đọc, tải xuống, cài đặt, phiên |

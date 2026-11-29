@@ -11,7 +11,7 @@
 Cold/warm startup, RAM khi rảnh, 1/5/10 tab, chuyển tab, CPU nền, chu kỳ mở/đóng lặp lại.
 Hiện chỉ có RAM khi rảnh được script hỗ trợ; các chỉ số còn lại chưa có công cụ.
 
-## Đã làm (M6) và chưa làm
+## Đã làm và chưa làm
 - Lưu phiên định kỳ mỗi 30 giây (giảm mất tab khi thoát bất thường).
 - Ngủ tab nền: đã có (`settings/sleepMinutes`, đóng webview tab rảnh và nạp lại khi chọn). Mất trạng thái tạm của trang — vị trí cuộn, form chưa gửi.
 - Chưa đo: ngưỡng rảnh nào hợp lý, tiết kiệm được bao nhiêu RAM.

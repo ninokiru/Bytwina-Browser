@@ -14,7 +14,7 @@
 - Markdown chỉ được parse và làm sạch phía Rust (`pulldown-cmark` + `ammonia`) trước khi hiển thị; frontend không dùng `eval` và không tự render Markdown.
 - Ghi chú không tự gửi đi đâu; xuất `.md` chỉ tạo tệp tải xuống cục bộ.
 
-## Kho mật khẩu (M11)
+## Kho mật khẩu
 
 - Mật khẩu chủ không được lưu ở bất kỳ đâu. Khi tạo kho, ứng dụng sinh salt ngẫu nhiên 16 byte, suy khóa 32 byte bằng Argon2id (64 MiB, 3 vòng, song song 4) rồi lưu **salt** và một **bản mã kiểm tra** dạng base64 trong bảng `settings` để lần sau biết nhập đúng hay sai.
 - Mỗi mục mật khẩu được mã hóa AES-256-GCM với nonce ngẫu nhiên 12 byte; mật khẩu và ghi chú nằm trong cột `secret` dạng `nonce || bản mã`. Sửa mục sẽ dùng nonce mới.
@@ -46,7 +46,7 @@
 - CSP của giao diện app cho phép `worker-src 'self' blob:`, `'wasm-unsafe-eval'` (cho WebAssembly của pdf.js) và `blob:` cho ảnh/font/khung xem. Đây là thay đổi có chủ đích, không mở `file://`, `unsafe-eval` hay `*`.
 - Chưa kiểm chứng runtime Windows: hành vi hộp thoại native, lớp chữ của pdf.js, worker/WebAssembly dưới CSP và giới hạn bộ nhớ khi tệp lớn chưa được đo thực tế.
 
-## Trạng thái các biện pháp bảo mật (M15)
+## Trạng thái các biện pháp bảo mật
 
 | Biện pháp | Trạng thái trong mã / mức xác minh |
 |---|---|
