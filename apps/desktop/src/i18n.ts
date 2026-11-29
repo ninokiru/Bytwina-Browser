@@ -239,6 +239,9 @@ const vi = {
   "settings.adblockUpdate": "Cập nhật danh sách",
   "settings.adblockUpdating": "Đang cập nhật…",
   "settings.adblockNone": "Chưa nạp danh sách nào",
+  "settings.customRulesAria": "Luật chặn tùy chỉnh",
+  "settings.customRulesSave": "Lưu luật tùy chỉnh",
+  "settings.customRulesSaving": "Đang lưu…",
   "settings.adblockHint":
     "Dùng bộ lọc AdBlock Plus: EasyList, EasyPrivacy, uBlock Filters và ABPVN (tiếng Việt).",
   "terms.title": "Điều khoản sử dụng và chính sách quyền riêng tư",
@@ -635,6 +638,9 @@ const en: Record<Key, string> = {
   "settings.adblockUpdate": "Update lists",
   "settings.adblockUpdating": "Updating…",
   "settings.adblockNone": "No list loaded yet",
+  "settings.customRulesAria": "Custom adblock rules",
+  "settings.customRulesSave": "Save custom rules",
+  "settings.customRulesSaving": "Saving…",
   "settings.adblockHint":
     "AdBlock Plus filters: EasyList, EasyPrivacy, uBlock Filters and ABPVN (Vietnamese).",
   "terms.title": "Terms of use and privacy policy",

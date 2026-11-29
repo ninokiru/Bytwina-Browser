@@ -17,6 +17,7 @@ import {
   DownloadIcon,
   GlobeIcon,
   GridIcon,
+  HomeIcon,
   KeyIcon,
   LayersIcon,
   LockIcon,
@@ -838,10 +839,10 @@ export default function Settings({
               onChange={(e) => setCustomRules(e.target.value)}
               onFocus={loadCustomRules}
               placeholder="example.com##.sponsor\n||ads.example^"
-              aria-label="Custom adblock rules"
+              aria-label={t("settings.customRulesAria")}
             />
             <button type="button" className="btn block" disabled={customRulesBusy} onClick={saveCustomRules}>
-              {customRulesBusy ? "Đang lưu…" : "Lưu luật tùy chỉnh"}
+              {customRulesBusy ? t("settings.customRulesSaving") : t("settings.customRulesSave")}
             </button>
           </Section>
 
@@ -1020,6 +1021,7 @@ const SECTIONS: { id: string; label: Key; icon: ComponentType; group: number; ke
     { id: "settings-you", label: "settings.you", icon: UserIcon, group: 0, keywords: "phien ban version webview du tru chan doan toan" },
     { id: "settings-appearance", label: "settings.appearance", icon: PaletteIcon, group: 0, keywords: "mau sang toi dark theme phong to zoom" },
     { id: "settings-layout", label: "settings.layout", icon: GridIcon, group: 0, keywords: "tab doc ngang layout vertical chia man hinh" },
+    { id: "settings-newtab", label: "settings.newTabPage", icon: HomeIcon, group: 0, keywords: "trang moi new tab blank dashboard focus trong" },
     { id: "settings-search", label: "settings.search", icon: SearchIcon, group: 0, keywords: "cong cu tim kiem engine google duckduckgo trang chu homepage" },
     { id: "settings-startup", label: "settings.startup", icon: PowerIcon, group: 0, keywords: "khoi dong phien truoc restore" },
     { id: "settings-sessions", label: "settings.sessions", icon: LayersIcon, group: 0, keywords: "phien session luu ten tab restore khoi phuc" },
