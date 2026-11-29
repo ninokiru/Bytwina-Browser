@@ -440,7 +440,7 @@ impl HttpGuard {
         if let Ok(list) = serde_json::from_str::<Vec<String>>(raw) {
             for origin in list {
                 // Chỉ nhận origin http: danh sách này không được phép nới HTTPS.
-                if http_needs_permission_str(&origin) {
+                if is_http_origin(&origin) {
                     set.insert(origin);
                 }
             }
@@ -448,12 +448,27 @@ impl HttpGuard {
         Self { allowed: RwLock::new(set), pending: Mutex::new(None) }
     }
 
-    /// Chuỗi JSON để ghi vào CSDL (sắp xếp cho ổn định, dễ so sánh).
-    pub fn saved(&self) -> String {
-        let set = self.allowed.read().unwrap_or_else(|e| e.into_inner());
-        let mut list: Vec<&str> = set.iter().map(String::as_str).collect();
+    /// Danh sách origin đang cho phép, đã sắp xếp (cho CSDL và mục Cài đặt).
+    pub fn list(&self) -> Vec<String> {
+        let mut list: Vec<String> = self
+            .allowed
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .cloned()
+            .collect();
         list.sort_unstable();
-        serde_json::to_string(&list).unwrap_or_else(|_| "[]".to_string())
+        list
+    }
+
+    /// Chuỗi JSON để ghi vào CSDL (đã sắp xếp nên dễ so sánh).
+    pub fn saved(&self) -> String {
+        serde_json::to_string(&self.list()).unwrap_or_else(|_| "[]".to_string())
+    }
+
+    /// Bỏ một origin khỏi danh sách cho phép (nút trong Cài đặt).
+    pub fn forget(&self, origin: &str) {
+        self.allowed.write().unwrap_or_else(|e| e.into_inner()).remove(origin);
     }
 
     /// Người dùng đã cho phép origin của URL này chưa.
@@ -511,9 +526,16 @@ pub fn http_needs_permission(url: &Url) -> bool {
     url.scheme() == "http" && !is_local(url) && !is_blocked_host(url) && !is_app_origin(url)
 }
 
-/// Bản dùng cho chuỗi thô (đọc lại danh sách đã lưu).
-fn http_needs_permission_str(origin: &str) -> bool {
-    Url::parse(origin).is_ok_and(|u| http_needs_permission(&u))
+/// Chuỗi có đúng dạng origin http (`http://host[:port]`) mà app được phép nhớ.
+///
+/// Khác `http_needs_permission`: đây là kiểm tra chuỗi đọc từ CSDL hoặc từ lệnh
+/// IPC, nên phải khớp CHÍNH XÁC dạng đã ghi (`http://host` chứ không phải URL có
+/// đường dẫn) — tránh ghi vào danh sách một giá trị không bao giờ khớp lúc so.
+pub fn is_http_origin(value: &str) -> bool {
+    let Ok(url) = Url::parse(value) else {
+        return false;
+    };
+    http_needs_permission(&url) && http_origin(&url).as_deref() == Some(value)
 }
 
 #[cfg(test)]
@@ -564,6 +586,28 @@ mod http_tests {
         assert!(guard.saved().contains("http://a.example"));
         assert!(!guard.saved().contains("b.example"));
         assert_eq!(HttpGuard::from_saved("không phải JSON").saved(), "[]");
+    }
+
+    #[test]
+    fn only_canonical_http_origin_is_accepted() {
+        assert!(is_http_origin("http://nas.local"));
+        assert!(is_http_origin("http://192.168.1.1:8080"));
+        assert!(!is_http_origin("http://nas.local/"));
+        assert!(!is_http_origin("http://localhost:5173"));
+        assert!(!is_http_origin("https://example.com"));
+        assert!(!is_http_origin("rác"));
+    }
+
+    #[test]
+    fn forget_removes_only_that_origin() {
+        let guard = HttpGuard::default();
+        guard.allow("http://a.example");
+        guard.allow("http://b.example");
+        assert_eq!(guard.list(), vec!["http://a.example", "http://b.example"]);
+        guard.forget("http://a.example");
+        assert_eq!(guard.list(), vec!["http://b.example"]);
+        assert!(!guard.allows(&url("http://a.example/")));
+        assert!(!guard.saved().contains("a.example"));
     }
 
     #[test]

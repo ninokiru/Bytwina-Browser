@@ -15,6 +15,7 @@ import {
   ChevronRightIcon,
   CloseIcon,
   DownloadIcon,
+  GlobeIcon,
   GridIcon,
   KeyIcon,
   LayersIcon,
@@ -124,6 +125,8 @@ export default function Settings({
   const [customRules, setCustomRules] = useState("");
   const [customRulesBusy, setCustomRulesBusy] = useState(false);
   const [perms, setPerms] = useState<SitePermission[]>([]);
+  // Origin http:// người dùng đã cho phép nhớ (ADR-018).
+  const [httpOrigins, setHttpOrigins] = useState<string[]>([]);
   const [backups, setBackups] = useState<BackupInfo[]>([]);
   const [backupBusy, setBackupBusy] = useState(false);
   // Tên bản lưu đã xếp hàng khôi phục (chỉ áp dụng khi mở lại ứng dụng).
@@ -172,6 +175,15 @@ export default function Settings({
 
   const forgetPerm = (origin: string) => {
     void cmd("permission_forget", { origin }).then(loadPerms).catch(() => undefined);
+  };
+
+  const loadHttpOrigins = () =>
+    cmd("http_list")
+      .then((l) => setHttpOrigins((l as string[]) ?? []))
+      .catch(() => setHttpOrigins([]));
+
+  const forgetHttpOrigin = (origin: string) => {
+    void cmd("http_forget", { origin }).then(loadHttpOrigins).catch(() => undefined);
   };
 
   const loadBackups = () =>
@@ -245,6 +257,7 @@ export default function Settings({
     void get("reduceMotion").then((m) => setReduceMotion(m === "1"));
     void loadAdblock();
     void loadPerms();
+    void loadHttpOrigins();
     void loadBackups();
     void cmd("fingerprint_status")
       .then((v) => {
@@ -781,6 +794,24 @@ export default function Settings({
             )}
           </Section>
 
+          <Section id="settings-http" title={t("settings.http")}>
+            <p className="hint">{t("settings.httpHint")}</p>
+            {httpOrigins.length === 0 ? (
+              <p className="hint">{t("settings.httpEmpty")}</p>
+            ) : (
+              <ul className="permission-list">
+                {httpOrigins.map((origin) => (
+                  <li key={origin} className="permission-single">
+                    <span className="permission-origin">{origin}</span>
+                    <button type="button" className="btn" onClick={() => forgetHttpOrigin(origin)}>
+                      {t("settings.httpRemove")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+
           <Section id="settings-adblock" title={t("settings.adblock")}>
             <label className="settings-row">
               {t("settings.adblockRow")}
@@ -994,6 +1025,7 @@ const SECTIONS: { id: string; label: Key; icon: ComponentType; group: number; ke
     { id: "settings-sessions", label: "settings.sessions", icon: LayersIcon, group: 0, keywords: "phien session luu ten tab restore khoi phuc" },
     { id: "settings-privacy", label: "settings.privacy", icon: LockIcon, group: 1, keywords: "rieng tu an danh cookie xoa lich su download data" },
     { id: "settings-permissions", label: "settings.permissions", icon: KeyIcon, group: 1, keywords: "quyen camera micro thong bao vi tri clipboard site" },
+    { id: "settings-http", label: "settings.http", icon: GlobeIcon, group: 1, keywords: "http khong ma hoa origin cho phep router nas may in noi bo" },
     { id: "settings-adblock", label: "settings.adblock", icon: ShieldIcon, group: 1, keywords: "chan quang cao tracker easylist abpvn" },
     { id: "settings-performance", label: "settings.performance", icon: BoltIcon, group: 1, keywords: "hieu suat ram tab ngu sleep memory" },
     { id: "settings-downloads", label: "settings.downloads", icon: DownloadIcon, group: 1, keywords: "tai file thu muc downloads" },

@@ -1304,6 +1304,21 @@ pub async fn browser_command(
             }
             Ok(Value::Null)
         }
+        // Danh sách này chỉ để xem và gỡ; thêm origin là việc của `http_answer`.
+        "http_list" => {
+            let handle = app.state::<navigation::HttpGuard>();
+            to_json(handle.list())
+        }
+        "http_forget" => {
+            let origin = arg("origin")?;
+            if !navigation::is_http_origin(&origin) {
+                return Err("origin HTTP không hợp lệ".into());
+            }
+            let handle = app.state::<navigation::HttpGuard>();
+            handle.forget(&origin);
+            persist_setting(&app, navigation::HTTP_SETTING_KEY, &handle.saved());
+            Ok(Value::Null)
+        }
         // ===== M11: kho mật khẩu mã hóa =====
         "password_status" => {
             let db = db_handle(&app)?;

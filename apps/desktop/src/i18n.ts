@@ -102,6 +102,11 @@ const vi = {
   "settings.permissionsHint":
     "Mặc định luôn hỏi. Lựa chọn bạn đánh dấu \"nhớ\" được giữ theo địa chỉ trang, không theo từng URL.",
   "settings.permissionsRemove": "Xóa",
+  "settings.http": "Trang HTTP đã cho phép",
+  "settings.httpEmpty": "Chưa cho phép origin http:// nào; trang http ngoài localhost sẽ hỏi khi mở.",
+  "settings.httpHint":
+    "Chỉ các origin http:// bạn đã chọn “nhớ lựa chọn”. Gỡ một origin thì lần mở sau sẽ hỏi lại như lần đầu.",
+  "settings.httpRemove": "Gỡ",
   "settings.backup": "Sao lưu và khôi phục",
   "settings.backupHint":
     "Bản lưu là một tệp SQLite gọn nằm trong thư mục dữ liệu của Bytwina, gồm lịch sử, dấu trang, cài đặt, phiên, danh sách đọc và kho mật khẩu đã mã hóa.",
@@ -493,6 +498,11 @@ const en: Record<Key, string> = {
   "settings.permissionsHint":
     "By default the browser always asks. Choices you tick to remember are kept per site origin, not per full URL.",
   "settings.permissionsRemove": "Remove",
+  "settings.http": "Allowed HTTP sites",
+  "settings.httpEmpty": "No http:// origin allowed yet; pages outside localhost ask when opened.",
+  "settings.httpHint":
+    "Only the http:// origins you chose to remember. Removing one makes the browser ask again next time.",
+  "settings.httpRemove": "Remove",
   "settings.backup": "Backup and restore",
   "settings.backupHint":
     "Each backup is a compact SQLite file inside Bytwina's data folder: history, bookmarks, settings, session, reading list and the encrypted password vault.",

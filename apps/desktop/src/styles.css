@@ -2740,6 +2740,11 @@ input[type="checkbox"]:checked::after {
   flex: 0 0 auto;
 }
 
+/* Danh sách chỉ có origin và nút: cho origin chiếm hết chỗ trống. */
+.permission-list li.permission-single .permission-origin {
+  flex: 1 1 auto;
+}
+
 /* ---------- Kho mật khẩu ---------- */
 
 .vault {
