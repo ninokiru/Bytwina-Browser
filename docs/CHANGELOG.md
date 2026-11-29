@@ -13,7 +13,10 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   đánh dấu prerelease để không lấy mất vị trí latest). Release tạo ở dạng nháp, kiểm tra
   đủ tệp rồi mới công bố. Chạy tay có thể chọn `bump` (patch/minor/major) hoặc nhập số
   cụ thể: workflow tự ghi 6 chỗ version, commit `chore(release): vX.Y.Z` rồi build đúng
-  commit đó. CHƯA chạy.
+  commit đó. Đã chạy thật trên GitHub Actions: bản lớn đầu tiên `v0.0.1-3011260644`
+  (30/11/2026 06:44) ra đời từ một lần đẩy lên `main`, đủ bộ cài NSIS + `SHA256SUMS.txt`
+  (chưa có `latest.json` vì chưa đặt secret ký cập nhật). Nhánh **bản nhỏ** mới kiểm bằng
+  mô phỏng cục bộ, CHƯA chạy trên Actions.
 - **Tắt/bật từng danh sách chặn quảng cáo**: Cài đặt → Chặn quảng cáo liệt kê từng
   danh sách với ô chọn; tắt một danh sách thì engine dựng lại không có nó (file vẫn
   nằm trên đĩa và vẫn hiện trong danh sách để bật lại). Luật riêng custom.txt không
@@ -58,6 +61,11 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   runtime.
 
 ### Sửa
+- **Release đỏ ở bước "Chốt version" dù logic đúng**: GitHub bọc mỗi bước `shell: pwsh`
+  bằng `exit $LASTEXITCODE`, nên lệnh `gh api .../git/ref/tags/<tag>` trả 1 vì tag chưa
+  tồn tại (đúng như mong đợi) lại làm cả bước bị đánh dấu hỏng, kéo theo bước Tóm tắt
+  đỏ vì thiếu `SHA256SUMS.txt`. Nay hai bước tự đặt `exit 0` ở cuối và phần tóm tắt đọc
+  tệp thiếu một cách an toàn. Đã sửa và chạy lại thành công trên Actions.
 - **Bộ lọc thẩm mỹ vẫn ẩn phần tử khi đã tắt chặn**: luồng hỏi class/id rồi chèn CSS
   không kiểm tra công tắc chặn hay danh sách trang đã tắt, nên "tắt chặn quảng cáo"
   chỉ ngừng chặn request còn phần tử đã ẩn vẫn bị ẩn. Nay tắt chặn (toàn cục hoặc
@@ -89,7 +97,8 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   trên `main`. `build-windows.yml` bỏ bước cài Node bằng chocolatey, dùng chung
   toolchain/cache với release; `screenshots.yml` commit ảnh kèm `[skip ci]` để không
   kéo theo release; thêm `.github/dependabot.yml` (action hàng tuần, npm/crate hàng
-  tháng). CHƯA chạy.
+  tháng). Đã chạy thật: `CI` xanh trên `81bed88`, `Release` theo sau và phát hành thành công;
+  nhật ký chỉ đọc được qua API công khai nên lỗi được đọc bằng annotation.
 - **CHANGELOG**: gộp hai mục `0.0.5` trùng tiêu đề và ghi rõ mốc đánh lại số phiên bản.
 - **Version do một script quản lý**: `apps/desktop/scripts/version.mjs` là nguồn duy nhất
   (`show`/`check`/`set`/`bump`/`patch-build`). CI có job `version` gọi `version:check` nên
