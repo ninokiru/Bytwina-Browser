@@ -114,6 +114,7 @@ const vi = {
   "settings.backupHint":
     "Bản lưu là một tệp SQLite gọn nằm trong thư mục dữ liệu của Bytwina, gồm lịch sử, dấu trang, cài đặt, phiên, danh sách đọc và kho mật khẩu đã mã hóa.",
   "settings.backupCreate": "Tạo bản lưu ngay",
+  "settings.backupFolder": "Mở thư mục",
   "settings.backupDoing": "Đang tạo bản lưu…",
   "settings.backupEmpty": "Chưa có bản lưu nào.",
   "settings.backupRestore": "Khôi phục",
@@ -516,6 +517,7 @@ const en: Record<Key, string> = {
   "settings.backupHint":
     "Each backup is a compact SQLite file inside Bytwina's data folder: history, bookmarks, settings, session, reading list and the encrypted password vault.",
   "settings.backupCreate": "Back up now",
+  "settings.backupFolder": "Open folder",
   "settings.backupDoing": "Creating backup…",
   "settings.backupEmpty": "No backups yet.",
   "settings.backupRestore": "Restore",

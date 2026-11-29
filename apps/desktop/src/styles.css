@@ -1446,6 +1446,13 @@ button:disabled {
   }
 }
 
+/* Nhiều nút cạnh nhau trong một mục Cài đặt (tạo bản lưu + mở thư mục). */
+.settings-row-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .list-actions {
   display: flex;
   gap: 6px;

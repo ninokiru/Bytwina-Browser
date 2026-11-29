@@ -218,6 +218,12 @@ export default function Settings({
       .catch((e) => setMessage(String(e)));
   };
 
+  const openBackupFolder = () => {
+    void cmd("backup_dir")
+      .then((d) => cmd("file_open_external", { path: String(d) }))
+      .catch((e) => setMessage(String(e)));
+  };
+
   // Đọc lại toàn bộ giá trị đang lưu — dùng lúc mở trang và sau khi đặt lại.
   const loadAll = () => {
     const get = (key: string) =>
@@ -882,9 +888,14 @@ export default function Settings({
 
           <Section id="settings-backup" title={t("settings.backup")}>
             <p className="hint">{t("settings.backupHint")}</p>
-            <button type="button" className="btn" disabled={backupBusy} onClick={createBackup}>
-              {backupBusy ? t("settings.backupDoing") : t("settings.backupCreate")}
-            </button>
+            <div className="settings-row-actions">
+              <button type="button" className="btn" disabled={backupBusy} onClick={createBackup}>
+                {backupBusy ? t("settings.backupDoing") : t("settings.backupCreate")}
+              </button>
+              <button type="button" className="btn" onClick={openBackupFolder}>
+                {t("settings.backupFolder")}
+              </button>
+            </div>
             {backups.length === 0 ? (
               <p className="hint">{t("settings.backupEmpty")}</p>
             ) : (

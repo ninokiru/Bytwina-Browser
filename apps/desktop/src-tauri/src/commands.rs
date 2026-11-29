@@ -1464,6 +1464,12 @@ pub async fn browser_command(
             let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
             to_json(crate::backup::list(&dir))
         }
+        // Người dùng không phải đoán đường dẫn thư mục sao lưu.
+        "backup_dir" => {
+            let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+            let path = crate::backup::dir(&dir);
+            Ok(Value::String(path.to_string_lossy().into_owned()))
+        }
         "backup_restore" => {
             let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
             crate::backup::request_restore(&dir, &arg("name")?)?;
