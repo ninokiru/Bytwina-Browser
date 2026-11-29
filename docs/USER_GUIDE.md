@@ -14,7 +14,8 @@
   (áp dụng ở lần khởi động sau), xoá bản sao.
 - **Origin HTTP đã nhớ:** Cài đặt ⚙ → HTTP liệt kê các origin đã cho phép; bấm **Gỡ** để
   lần sau phải hỏi lại.
-- **Phím tắt:** Ctrl+T, Ctrl+L, Ctrl+R, Alt+←/→, Esc (dừng tải). Hoạt động cả khi tiêu điểm nằm trong trang: trang không nhận được phím tắt này (`AcceleratorKeyPressed`, ADR-017).
+- **Mở lại tab đã đóng:** Ctrl+Shift+T hoặc menu ⋮ → "Mở lại tab vừa đóng" (nhớ 10 tab gần nhất; chế độ riêng tư không nhớ).
+- **Phím tắt:** Ctrl+T, Ctrl+Shift+T, Ctrl+L, Ctrl+R, Alt+←/→, Esc (dừng tải). Hoạt động cả khi tiêu điểm nằm trong trang: trang không nhận được phím tắt này (`AcceleratorKeyPressed`, ADR-017).
 
 ## Hạn chế hiện tại
 - Trang `http://` không mã hóa (trừ localhost) bị chặn mặc định. Lần đầu mở một địa chỉ `http://` như vậy, app hỏi một lần cho mỗi origin `http://host[:port]`; chọn **Vẫn mở** thì trang mở, tick **Nhớ lựa chọn** thì lần sau không hỏi nữa (ADR-011, ADR-018).

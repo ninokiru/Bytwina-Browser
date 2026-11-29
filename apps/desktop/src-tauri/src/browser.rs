@@ -85,6 +85,15 @@ fn content_area(w: f64, h: f64) -> (f64, f64, f64, f64) {
 }
 const MAX_HISTORY: usize = 50;
 
+/// Số tab đã đóng còn nhớ để mở lại bằng Ctrl+Shift+T.
+const MAX_CLOSED: usize = 10;
+
+/// Tab vừa đóng, đủ thông tin để mở lại đúng trang và đúng tiêu đề.
+pub struct ClosedTab {
+    pub url: String,
+    pub title: String,
+}
+
 /// URL trung gian khi lazy-create tab; webview thật chỉ nạp trang khi tab được kích hoạt.
 const BLANK_URL: &str = "about:blank";
 
@@ -95,6 +104,8 @@ struct Inner {
     private: bool,
     /// Tab hiển thị ở ô phải khi chia màn hình (tab đang hoạt động ở ô trái).
     split: Option<u32>,
+    /// Tab đã đóng, mới nhất ở cuối (Ctrl+Shift+T mở lại từ cuối).
+    closed: Vec<ClosedTab>,
 }
 
 struct Tab {
@@ -175,6 +186,7 @@ impl BrowserState {
                 next_id: 1,
                 private: false,
                 split: None,
+                closed: Vec::new(),
             })),
         }
     }
@@ -231,6 +243,21 @@ impl BrowserState {
             view.sort_by_key(|t| !t.pinned);
             view.iter().map(|t| t.id).collect()
         };
+        // Nhớ tab vừa đóng để mở lại: tiêu đề phải chép trước khi xoá. Tab trống
+        // không đáng mở lại, và chế độ riêng tư không để lại dấu vết nào.
+        let closed = {
+            let tab = &inner.tabs[pos];
+            ClosedTab {
+                url: tab.url.clone(),
+                title: tab.title.clone(),
+            }
+        };
+        if !inner.private && !closed.url.is_empty() && closed.url != BLANK_URL {
+            inner.closed.push(closed);
+            if inner.closed.len() > MAX_CLOSED {
+                inner.closed.remove(0);
+            }
+        }
         inner.tabs.remove(pos);
         if inner.active == Some(id) {
             let vpos = visual.iter().position(|&t| t == id).unwrap_or(0);
@@ -246,6 +273,11 @@ impl BrowserState {
             inner.split = None;
         }
         Ok(())
+    }
+
+    /// Lấy tab đóng gần nhất ra khỏi danh sách nhớ (Ctrl+Shift+T).
+    pub fn take_closed(&self) -> Option<ClosedTab> {
+        self.lock().closed.pop()
     }
 
     pub fn activate(&self, id: u32) -> Result<(), String> {
@@ -420,7 +452,13 @@ impl BrowserState {
 
     /// M4: bật/tắt chế độ riêng tư. Chỉ tắt việc ghi lịch sử; chưa cô lập cookie (xem docs/SECURITY.md).
     pub fn set_private(&self, on: bool) {
-        self.lock().private = on;
+        let mut inner = self.lock();
+        inner.private = on;
+        // Vào chế độ riêng tư: quên các tab đã đóng để Ctrl+Shift+T không mở lại
+        // trang của phiên thường.
+        if on {
+            inner.closed.clear();
+        }
     }
 
     pub fn is_private(&self) -> bool {
@@ -1630,6 +1668,48 @@ mod tests {
         // Đóng a phải sang c (kề phải trên giao diện), không phải b.
         s.close_tab(a).unwrap();
         assert_eq!(s.active_id(), Some(c));
+    }
+
+    #[test]
+    fn reopening_returns_last_closed_tab_with_title() {
+        let s = BrowserState::new();
+        let a = s.add_restored_tab("https://a.test/".into(), "Trang A".into(), false, None);
+        let b = s.add_tab("https://b.test/".into());
+        s.close_tab(a).unwrap();
+        s.close_tab(b).unwrap();
+        // Mới nhất trước: b rồi a, hết thì None.
+        assert_eq!(s.take_closed().map(|c| c.url).as_deref(), Some("https://b.test/"));
+        let a = s.take_closed().unwrap();
+        assert_eq!(a.url, "https://a.test/");
+        assert_eq!(a.title, "Trang A");
+        assert!(s.take_closed().is_none());
+    }
+
+    #[test]
+    fn blank_tabs_and_private_mode_are_not_reopened() {
+        let s = BrowserState::new();
+        let blank = s.add_tab(BLANK_URL.to_string());
+        s.close_tab(blank).unwrap();
+        assert!(s.take_closed().is_none());
+        // Tab thật đóng ở phiên thường thì nhớ, nhưng bật riêng tư là quên hết.
+        let real = s.add_tab("https://real.test/".into());
+        s.close_tab(real).unwrap();
+        s.set_private(true);
+        assert!(s.take_closed().is_none());
+    }
+
+    #[test]
+    fn closed_tab_list_is_capped() {
+        let s = BrowserState::new();
+        for i in 0..(MAX_CLOSED + 5) {
+            let id = s.add_tab(format!("https://{i}.test/"));
+            s.close_tab(id).unwrap();
+        }
+        let mut seen = 0;
+        while s.take_closed().is_some() {
+            seen += 1;
+        }
+        assert_eq!(seen, MAX_CLOSED);
     }
 
     #[test]

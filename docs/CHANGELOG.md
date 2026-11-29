@@ -5,6 +5,14 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 ## Chưa phát hành
 
 ### Thêm
+- **Mở lại tab vừa đóng (Ctrl+Shift+T)**: danh sách nhớ 10 tab gần nhất nằm ở Rust
+  nên giữ nguyên tiêu đề và không mất khi toolbar nạp lại; chế độ riêng tư và tab
+  trống không được nhớ. Menu ⋮ có thêm mục "Mở lại tab vừa đóng". CHƯA kiểm chứng
+  runtime.
+- **Chuyển động khi tab xuất hiện, khi đóng bảng và khi hiện nhắc quyền**: tab mới
+  hiện dần, bảng ⋮/danh sách đóng bằng animation thu về góc (trước đây tắt ngay
+  trong khi lúc mở lại trượt vào), chip nhắc quyền trượt vào. Tất cả tắt theo cả
+  `prefers-reduced-motion` của Windows và công tắc Giảm chuyển động trong Cài đặt.
 - **Trang lỗi điều hướng**: khi tài liệu chính của tab tải hỏng (sai tên miền, mất mạng, chứng
   chỉ lỗi), tab hiện trang lỗi thay vì giữ nguyên trang cũ: URL, lý do ngắn, nút "Thử lại".
   Ghi đè DOM nên không sinh thêm mục lịch sử như `NavigateToString`. CHƯA kiểm chứng runtime.

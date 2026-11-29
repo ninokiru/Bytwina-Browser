@@ -48,6 +48,9 @@ import {
 } from "./Icons";
 
 const DEFAULT_HOME = "https://example.com/";
+// Thời gian giữ bảng lại cho animation thoát; phải khớp `panel-out`/`scrim-out`
+// trong styles.css.
+const PANEL_EXIT_MS = 140;
 
 // Chỉ cần đúng phần App dùng để tô ngôi sao và gợi ý dấu trang.
 interface Bookmark {
@@ -80,6 +83,8 @@ export default function App() {
   const [input, setInput] = useState("");
   const [editing, setEditing] = useState(false);
   const [panel, setPanel] = useState<PanelKind | null>(null);
+  // Đang chạy animation đóng bảng (xem closePanel).
+  const [panelLeaving, setPanelLeaving] = useState(false);
   // Hàng đợi lời hỏi quyền: mỗi lời đang chờ giữ một deferral phía WebView2,
   // nên không được phép mất nó — trả lời lần lượt, cái sau hiện sau cái trước.
   const [prompts, setPrompts] = useState<SitePrompt[]>([]);
@@ -304,7 +309,7 @@ export default function App() {
       if (e.payload === "newtab") void cmd("new_tab");
       // Trang nội bộ mở thành tab thật, không phải bảng nổi nữa.
       else if (e.payload === "settings") openSettingsPage("");
-      else setPanel(e.payload as PanelKind);
+      else openPanel(e.payload as PanelKind);
     });
     return () => {
       un.then((f) => f());
@@ -409,17 +414,17 @@ export default function App() {
       // Ctrl+Shift+O: Mở dấu trang
       else if (mod && e.shiftKey && e.key.toLowerCase() === "o") {
         e.preventDefault();
-        setPanel("bookmarks");
+        openPanel("bookmarks");
       } 
       // Ctrl+J: Mở danh sách tải xuống
       else if (mod && e.key.toLowerCase() === "j") {
         e.preventDefault();
-        setPanel("downloads");
+        openPanel("downloads");
       } 
       // Ctrl+H: Mở lịch sử duyệt web
       else if (mod && e.key.toLowerCase() === "h") {
         e.preventDefault();
-        setPanel("history");
+        openPanel("history");
       } 
       // Ctrl+D: Thêm dấu trang
       else if (mod && e.key.toLowerCase() === "d" && !e.altKey) {
@@ -452,11 +457,10 @@ export default function App() {
         e.preventDefault();
         void cycle(state, e.shiftKey ? -1 : 1);
       } 
-      // Ctrl+Shift+T: Mở lại tab vừa đóng
+      // Ctrl+Shift+T: Mở lại tab vừa đóng (danh sách nhớ nằm ở Rust).
       else if (mod && e.shiftKey && e.key.toLowerCase() === "t") {
         e.preventDefault();
-        const url = closedRef.current.pop();
-        if (url) void cmd("new_tab", { url });
+        void cmd("reopen_tab").catch(() => undefined);
       }
       // Ctrl+PageUp / Ctrl+PageDown: Chuyển tab trước / sau
       else if (mod && (e.key === "PageUp" || e.key === "PageDown")) {
@@ -621,7 +625,7 @@ export default function App() {
         else if (colorPicker) setColorPicker(false);
         else if (findOpen) setFindOpen(false);
         else if (readerOpen) setReaderOpen(false);
-        else if (panel) setPanel(null);
+        else if (panel) closePanel();
         else void cmd("stop");
       }
     };
@@ -795,11 +799,8 @@ export default function App() {
   };
 
   const toggle = (kind: PanelKind) => {
-    // Mở bảng theo cách thường: không giữ trang con sâu mà phím tắt/menu đã chọn.
-    setSettingsPage("");
-    // Hàng thu phóng phải đúng số đang chạy: người dùng có thể đổi ở Cài đặt.
-    if (kind === "menu") loadZoom();
-    setPanel((cur) => (cur === kind ? null : kind));
+    if (panel === kind) closePanel();
+    else openPanel(kind);
   };
 
   const loadZoom = () => {
@@ -809,6 +810,33 @@ export default function App() {
         if (Number.isFinite(percent) && percent > 0) setZoom(percent);
       })
       .catch(() => undefined);
+  };
+
+  // Đóng bảng có animation thoát: giữ DOM thêm PANEL_EXIT_MS rồi mới bỏ, nếu không
+  // bảng biến mất ngay trong khi lúc mở lại trượt vào.
+  const closeTimer = useRef<number | null>(null);
+  const cancelClose = () => {
+    if (closeTimer.current != null) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+    setPanelLeaving(false);
+  };
+  const closePanel = () => {
+    setPanelLeaving(true);
+    if (closeTimer.current != null) return;
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null;
+      setPanel(null);
+      setPanelLeaving(false);
+    }, PANEL_EXIT_MS);
+  };
+  const openPanel = (kind: PanelKind) => {
+    cancelClose();
+    setSettingsPage("");
+    // Hàng thu phóng phải đúng số đang chạy: người dùng có thể đổi ở Cài đặt.
+    if (kind === "menu") loadZoom();
+    setPanel(kind);
   };
 
   const newTab = () => {
@@ -839,9 +867,7 @@ export default function App() {
     }
   };
 
-  const closedRef = useRef<string[]>([]);
   const closeTracked = (tb: (typeof state.tabs)[number]) => {
-    if (tb.url) closedRef.current = [...closedRef.current.slice(-19), tb.url];
     void cmd("close_tab", { id: String(tb.id) });
   };
 
@@ -859,7 +885,7 @@ export default function App() {
   const closeSettings = () => {
     const tab = state.tabs.find((tb) => tb.url === "bytwina://settings");
     if (tab) void cmd("close_tab", { id: String(tab.id) });
-    else setPanel(null);
+    else closePanel();
   };
 
   const toggleSettings = () => {
@@ -889,7 +915,7 @@ export default function App() {
       case "history":
       case "bookmarks":
       case "downloads":
-        setPanel(action);
+        openPanel(action);
         break;
       case "toggleVertical":
         void cmd("tab_layout", { layout: state.vertical ? "horizontal" : "vertical" }).catch(
@@ -1230,7 +1256,7 @@ export default function App() {
               type="button"
               className="omni-chip note"
               title={`${t("note.cardTitle")}: ${pageNote.content.slice(0, 300)}`}
-              onClick={() => setPanel("notes")}
+              onClick={() => openPanel("notes")}
             >
               <FileTextIcon />
               <span className="omni-note-label">{t("note.chip")}</span>
@@ -1406,7 +1432,7 @@ export default function App() {
           onClose={closeSettings}
           onOpen={(kind) => {
             setSettingsPage("");
-            if (kind !== "settings") setPanel(kind);
+            if (kind !== "settings") openPanel(kind);
           }}
           onNavigate={(url) => {
             // Điều hướng ngay trong tab Cài đặt: tab đổi URL và trang Cài đặt tự đóng.
@@ -1452,26 +1478,25 @@ export default function App() {
 
       {panel != null && panel !== "settings" && (
         <div
-          className="scrim"
+          className={`scrim${panelLeaving ? " leaving" : ""}`}
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setPanel(null);
+            if (e.target === e.currentTarget) closePanel();
           }}
         >
           <Panel
             kind={panel}
-            onClose={() => setPanel(null)}
+            onClose={closePanel}
             onOpen={(kind) => {
-              setSettingsPage("");
               // Từ bảng khác mở Cài đặt: đóng bảng rồi mở tab bytwina://settings.
               if (kind === "settings") {
-                setPanel(null);
+                closePanel();
                 openSettingsPage("");
               } else {
-                setPanel(kind);
+                openPanel(kind);
               }
             }}
             onNavigate={(url) => {
-              setPanel(null);
+              closePanel();
               if (active) void cmd("navigate", { id: String(active.id), input: url });
             }}
             privateMode={state.private}

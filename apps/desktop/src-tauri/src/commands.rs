@@ -82,6 +82,16 @@ pub async fn browser_command(
             browser::emit_state(&app, &state);
             Ok(Value::Null)
         }
+        // Mở lại tab vừa đóng (Ctrl+Shift+T). Ở Rust để danh sách nhớ không mất
+        // khi toolbar nạp lại, và giữ được tiêu đề cũ chứ không chỉ URL.
+        "reopen_tab" => {
+            let closed = state.take_closed().ok_or("không có tab nào để mở lại")?;
+            let id = state.add_restored_tab(closed.url, closed.title, false, None);
+            state.activate(id)?;
+            browser::focus_tab(&app, &state, id);
+            browser::emit_state(&app, &state);
+            Ok(serde_json::json!({ "tabId": id }))
+        }
         // Trang nội bộ mở thành tab thật (bytwina://settings): tab không có webview
         // nội dung, toolbar vẽ trang phủ cửa sổ. Mở trùng thì chuyển tới tab cũ.
         // Hiện chỉ Cài đặt là trang nội bộ dạng tab; các trang khác vẫn là bảng nổi.

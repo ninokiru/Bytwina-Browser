@@ -21,6 +21,8 @@
 - [ ] Trang lỗi: gõ tên miền sai → tab hiện trang lỗi kèm URL + "Thử lại"; bấm Thử lại sau khi mạng trở lại thì trang mở đúng. Đổi tab sang trang khác phải không hiện trang lỗi.
 - [ ] HTTP: mở một địa chỉ `http://` ngoài localhost (router/NAS) → hộp thoại hiện đúng origin; "Không mở" thì tab đứng yên, "Vẫn mở" thì trang mở; tick nhớ rồi khởi động lại app → lần sau không hỏi.
 - [ ] Phím tắt khi tiêu điểm trong trang: Ctrl+T, Ctrl+W, Ctrl+L, Ctrl+R vẫn chạy (không bị trang nuốt).
+- [ ] Ctrl+Shift+T: đóng 2 tab rồi mở lại → tab quay lại đúng URL và đúng tiêu đề cũ, mới nhất trước; chế độ riêng tư không nhớ tab của phiên thường.
+- [ ] Chuyển động: tab mới hiện dần; bảng ⋮ trượt vào khi mở và thu về góc khi đóng; chip nhắc quyền trượt vào; bật Giảm chuyển động trong Cài đặt thì các hiệu ứng này tắt.
 - [ ] Mở 10 tab trong 1 giờ: không crash, RAM không tăng liên tục.
 - [ ] Tải một file (PDF, ZIP): có trong panel ⤓, file nằm trong Downloads, không ghi đè file cũ.
 - [ ] Tải file lớn: bảng Tải xuống hiện thanh tiến độ + số byte tăng dần; bấm Huỷ thì dừng và mục đó không còn ở danh sách đang chạy.

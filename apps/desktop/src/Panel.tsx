@@ -762,6 +762,15 @@ export default function Panel({
             onClick={() => menu?.onNewTab()}
           />
           <MenuItem
+            icon={<ClockIcon />}
+            label={t("menu.reopenTab")}
+            shortcut="Ctrl+Shift+T"
+            onClick={() => {
+              void cmd("reopen_tab").catch(() => undefined);
+              onClose();
+            }}
+          />
+          <MenuItem
             icon={<FileTextIcon />}
             label={t("menu.openFile")}
             shortcut="Ctrl+O"
