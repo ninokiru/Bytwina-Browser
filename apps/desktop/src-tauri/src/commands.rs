@@ -82,6 +82,24 @@ pub async fn browser_command(
             browser::emit_state(&app, &state);
             Ok(Value::Null)
         }
+        // Trang nội bộ mở thành tab thật (bytwina://settings): tab không có webview
+        // nội dung, toolbar vẽ trang phủ cửa sổ. Mở trùng thì chuyển tới tab cũ.
+        // Hiện chỉ Cài đặt là trang nội bộ dạng tab; các trang khác vẫn là bảng nổi.
+        "open_internal" => {
+            let page = arg("page")?;
+            if page != "settings" {
+                return Err(format!("trang nội bộ này không mở được dạng tab: {page}"));
+            }
+            let url = format!("bytwina://{page}");
+            let id = match state.find_by_url(&url) {
+                Some(id) => id,
+                None => state.add_restored_tab(url, "Cài đặt".to_string(), false, None),
+            };
+            state.activate(id)?;
+            browser::focus_tab(&app, &state, id);
+            browser::emit_state(&app, &state);
+            Ok(Value::Null)
+        }
         "navigate" => {
             if !terms::is_accepted(&app) {
                 return Err("cần chấp nhận điều khoản trước".into());

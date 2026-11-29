@@ -164,6 +164,7 @@ const vi = {
   "settings.downloadsHint":
     "File lưu vào thư mục Downloads của Windows. File thực thi (.exe, .bat, .ps1…) được đổi tên thành .download.",
   "settings.version": "Phiên bản",
+  "settings.bundleVersion": "Phiên bản bộ cài",
   "settings.webview": "WebView2",
   "settings.storage": "Lưu trữ",
   "settings.storageOk": "Sẵn sàng",
@@ -554,6 +555,7 @@ const en: Record<Key, string> = {
   "settings.downloadsHint":
     "Files are saved to the Windows Downloads folder. Executable files (.exe, .bat, .ps1…) are renamed with a .download suffix.",
   "settings.version": "Version",
+  "settings.bundleVersion": "Installer version",
   "settings.webview": "WebView2",
   "settings.storage": "Storage",
   "settings.storageOk": "Ready",

@@ -15,7 +15,7 @@ const mockListen = async <T,>(event: string, handler: (e: { payload: T }) => voi
   };
 };
 const mockEmit = (event: string, data: unknown) => {
-  eventListeners.get(event)?.forEach((h) => h(data));
+  eventListeners.get(event)?.forEach((h) => h({ event, id: 0, payload: data }));
 };
 
 // Gán mock vào global để App.tsx dùng được.
@@ -27,6 +27,8 @@ const panel = params.get("panel");
 const vertical = params.get("vertical") === "1";
 const split = params.get("split") === "1";
 const newtab = params.get("newtab") === "1";
+// ?settings=1: tab đầu là bytwina://settings để xem trước trang Cài đặt dạng tab.
+const settingsTab = params.get("settings") === "1";
 const onboarded = params.get("onboarded") === "1";
 
 const tabs = [
@@ -81,12 +83,23 @@ const tabs = [
 ];
 
 const state = {
-  tabs: newtab
+  tabs: settingsTab
     ? [
-        { ...tabs[0], url: "about:blank", title: "", loading: false, canGoBack: false },
+        {
+          ...tabs[0],
+          url: "bytwina://settings",
+          title: "Cài đặt",
+          loading: false,
+          canGoBack: false,
+        },
         ...tabs.slice(1),
       ]
-    : tabs,
+    : newtab
+      ? [
+          { ...tabs[0], url: "about:blank", title: "", loading: false, canGoBack: false },
+          ...tabs.slice(1),
+        ]
+      : tabs,
   activeTab: 1,
   private: false,
   vertical,
@@ -152,7 +165,8 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   reading_list: () => reading,
   downloads_list: () => downloads,
   diagnostics: () => ({
-    appVersion: "0.0.3",
+    appVersion: "0.0.1",
+    bundleVersion: "0.0.1",
     webviewVersion: "126.0.2592.87",
     os: "Windows 11 (26100)",
     dbAvailable: true,
@@ -243,6 +257,22 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   permission_forget: () => null,
   autostart_get: () => false,
   settings_reset: () => null,
+  // Xem trước: mở Cài đặt thành tab bằng cách phát state mới (Rust làm việc này thật).
+  open_internal: () => {
+    const next = {
+      ...state,
+      tabs: [
+        { ...tabs[0], url: "bytwina://settings", title: "Cài đặt", created: true },
+        ...state.tabs.filter((tb) => tb.id !== 1),
+      ],
+      activeTab: 1,
+    };
+    const emit = (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ as
+      | { emit?: (event: string, data: unknown) => void }
+      | undefined;
+    emit?.emit?.("browser://state", next);
+    return null;
+  },
   clear_data: (args) =>
     args.range && args.range !== "all" ? { range: args.range, history: 12, downloads: 0 } : null,
   backup_list: () => [
@@ -364,6 +394,18 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
       const args = (payload?.args ?? {}) as Record<string, unknown>;
       return replies[action]?.(args) ?? null;
     }
+    // @tauri-apps/api/event gọi plugin:event|listen với handler là id của callback
+    // đã transform; nối nó vào mock để các sự kiện browser://... chạy trong preview.
+    if (command === "plugin:event|listen") {
+      const event = String(payload?.event ?? "");
+      const handlerId = Number(payload?.handler ?? -1);
+      const cb = (window as unknown as Record<string, unknown>)[`_${handlerId}`];
+      if (typeof cb === "function") {
+        void mockListen(event, (e) => (cb as (v: unknown) => void)(e));
+      }
+      return 0;
+    }
+    if (command === "plugin:event|unlisten" || command === "plugin:event|emit") return null;
     return null;
   },
   // Giả lập event emit (browser://page, browser://permission, v.v.)

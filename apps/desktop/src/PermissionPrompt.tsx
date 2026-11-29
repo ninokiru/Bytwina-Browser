@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { CSSProperties } from "react";
 import { cmd } from "./tabs";
 import { t, type Key } from "./i18n";
 
@@ -20,11 +19,8 @@ const KIND_KEYS: Record<PermissionKind, Key> = {
   clipboard: "perm.kind.clipboard",
 };
 
-/// Bảng hỏi quyền kiểu Chrome/Cốc Cốc: một thẻ nhỏ gọn trong vùng thanh công cụ.
-///
-/// Cố ý KHÔNG mở bảng nổi toàn cửa sổ (`panel_open`): cách đó ẩn webview nội dung,
-/// nghĩa là trang vừa xin quyền sẽ biến mất khỏi màn hình đúng lúc người dùng cần
-/// thấy nó. Style đặt nội tuyến vì `styles.css` đang có thay đổi dở của phần khác.
+/// Thẻ hỏi quyền, đặt trong bong bóng thông tin trang (cùng chỗ với bộ chặn
+/// quảng cáo) giống Chrome/Cốc Cốc, thay vì một hộp nổi riêng ở góc màn hình.
 export default function PermissionPrompt({
   prompt,
   onDone,
@@ -45,36 +41,19 @@ export default function PermissionPrompt({
     onDone();
   };
 
-  const card: CSSProperties = {
-    position: "fixed",
-    top: 44,
-    right: 8,
-    maxWidth: "calc(100% - 16px)",
-    zIndex: 60,
-    display: "flex",
-    flexDirection: "column",
-    gap: 6,
-    padding: "8px 10px",
-    borderRadius: 10,
-    border: "1px solid var(--border)",
-    background: "var(--surface)",
-    color: "var(--text)",
-    boxShadow: "var(--shadow-lg)",
-    fontSize: 12.5,
-  };
-
   return (
-    <div style={card} role="dialog" aria-label={t("perm.title")}>
-      <div style={{ display: "flex", gap: 6, alignItems: "baseline", flexWrap: "wrap" }}>
-        <strong style={{ overflowWrap: "anywhere" }}>{prompt.origin}</strong>
-        <span>{t("perm.wants")}</span>
-        <strong>{t(KIND_KEYS[prompt.kind])}</strong>
+    <section className="perm-card" role="dialog" aria-label={t("perm.title")}>
+      <div className="perm-head">
+        <span className="perm-origin">{prompt.origin}</span>
+        <span className="perm-action">
+          {t("perm.wants")} <b>{t(KIND_KEYS[prompt.kind])}</b>
+        </span>
       </div>
-      <label style={{ display: "flex", gap: 6, alignItems: "center", color: "var(--muted)" }}>
+      <label className="perm-remember">
         <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
         {t("perm.remember")}
       </label>
-      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+      <div className="perm-buttons">
         <button type="button" className="btn" onClick={() => answer(false)}>
           {t("perm.block")}
         </button>
@@ -82,6 +61,6 @@ export default function PermissionPrompt({
           {t("perm.allow")}
         </button>
       </div>
-    </div>
+    </section>
   );
 }

@@ -34,6 +34,10 @@ interface Props {
   layout: NewTabLayout;
 }
 
+// Bộ nhớ đệm ngắn cho quick link: mở nhiều tab mới liên tiếp không phải chờ
+// truy vấn SQLite lần nữa.
+let linksCache: { links: QuickLink[]; at: number; private: boolean } | null = null;
+
 // Trang tab mới: bố cục một cột giữa màn hình như trang chủ của các công cụ
 // tìm kiếm (Brave/DuckDuckGo/Google), thêm quick link lấy từ dấu trang và
 // lịch sử. Chỉ dùng IPC đã có, không cần thay đổi backend.
@@ -43,10 +47,25 @@ export default function NewTab({ privateMode, onNavigate, onOpenSettings, layout
   const [query, setQuery] = useState("");
   const [links, setLinks] = useState<QuickLink[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+
+  // Đồng hồ sống thay vì chụp một lần lúc mở tab: giữ trang có nhịp, không
+  // nhảy giờ cũ khi tab để lâu.
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let alive = true;
     const load = async () => {
+      // Dùng lại kết quả vừa tải (trong 30 giây) để mở tab mới không phải chờ
+      // SQLite mỗi lần, tránh cảm giác khựng.
+      if (linksCache && Date.now() - linksCache.at < 30_000 && linksCache.private === privateMode) {
+        setLinks(linksCache.links);
+        setLoaded(true);
+        return;
+      }
       // Chế độ riêng tư không đọc lịch sử (Chrome cũng ẩn shortcut trong incognito);
       // dấu trang vẫn dùng được vì người dùng chủ động lưu.
       const [marks, hist] = await Promise.all([
@@ -56,7 +75,9 @@ export default function NewTab({ privateMode, onNavigate, onOpenSettings, layout
           : cmd("history_search", { query: "" }).catch(() => []),
       ]);
       if (!alive) return;
-      setLinks(quickLinks((marks as Bookmark[]) ?? [], (hist as HistoryItem[]) ?? []));
+      const next = quickLinks((marks as Bookmark[]) ?? [], (hist as HistoryItem[]) ?? []);
+      linksCache = { links: next, at: Date.now(), private: privateMode };
+      setLinks(next);
       setLoaded(true);
     };
     void load();
@@ -66,11 +87,11 @@ export default function NewTab({ privateMode, onNavigate, onOpenSettings, layout
   }, [privateMode]);
 
   const greeting = useMemo(() => {
-    const h = new Date().getHours();
+    const h = now.getHours();
     if (h < 11) return t("newtab.morning");
     if (h < 18) return t("newtab.afternoon");
     return t("newtab.evening");
-  }, []);
+  }, [now]);
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
@@ -122,20 +143,24 @@ export default function NewTab({ privateMode, onNavigate, onOpenSettings, layout
     );
   }
 
-  // Layout: Dashboard (mặc định) - greeting + search + quick links + clock
-  const time = useMemo(() => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), []);
-  const date = useMemo(() => new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }), []);
+  // Layout: Dashboard (mặc định) - clock + lời chào + search + quick links
+  const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const date = now.toLocaleDateString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
 
   return (
     <main className="newtab-page newtab-dashboard">
       <div className="newtab-inner">
         {privateMode && <span className="newtab-private"><GlassesIcon /> {t("app.private")}</span>}
-        <div className="ntp-top">
+        <div className="ntp-hero">
+          <div className="newtab-brand"><img src="/brand-mark.png" alt="" /><b>Bytwina</b></div>
           <div className="ntp-clock">
-            <time>{time}</time>
+            <time dateTime={now.toISOString()}>{time}</time>
             <span>{date}</span>
           </div>
-          <div className="newtab-brand"><img src="/brand-mark.png" alt="" /><b>Bytwina</b></div>
           <p className="newtab-greeting">{greeting}</p>
         </div>
 
@@ -159,8 +184,10 @@ export default function NewTab({ privateMode, onNavigate, onOpenSettings, layout
           <div className="ntp-suggest"><span>{t("newtab.tryThese")}</span><div className="ntp-suggest-row">{(["news", "weather", "rate", "calendar"] as const).map((key) => (<button key={key} type="button" className="ntp-suggest-chip" onClick={() => onNavigate(t(`newtab.suggest.${key}`))}>{t(`newtab.suggest.${key}`)}</button>))}</div></div>
         )}
 
-        <p className="ntp-hint">{t("newtab.hint")}</p>
-        <p className="ntp-privacy"><ShieldIcon /> {t("newtab.privacy")}</p>
+        <footer className="ntp-footer">
+          <p className="ntp-privacy"><ShieldIcon /> {t("newtab.privacy")}</p>
+          <p className="ntp-hint">{t("newtab.hint")}</p>
+        </footer>
       </div>
     </main>
   );

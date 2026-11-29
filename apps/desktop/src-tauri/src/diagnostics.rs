@@ -47,15 +47,27 @@ pub fn log(level: &str, msg: &str) {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Diagnostics {
+    /// Version lấy từ `Cargo.toml` (`CARGO_PKG_VERSION`) — đây là số app tự báo.
     pub app_version: String,
+    /// Version trong `tauri.conf.json` — dùng cho tên bộ cài. Bình thường
+    /// bằng `app_version`; lệch thì bản cài đang mang số khác số hiện trên UI.
+    pub bundle_version: Option<String>,
     pub webview_version: String,
     pub os: String,
     pub db_available: bool,
 }
 
+/// Đọc `version` trong `tauri.conf.json` (nhúng lúc biên dịch).
+fn bundle_version() -> Option<String> {
+    let raw = include_str!("../tauri.conf.json");
+    let value: serde_json::Value = serde_json::from_str(raw).ok()?;
+    value.get("version")?.as_str().map(str::to_string)
+}
+
 pub fn collect(db_available: bool) -> Diagnostics {
     Diagnostics {
         app_version: env!("CARGO_PKG_VERSION").to_string(),
+        bundle_version: bundle_version(),
         webview_version: tauri::webview_version()
             .unwrap_or_else(|e| format!("không xác định ({e})")),
         os: std::env::consts::OS.to_string(),

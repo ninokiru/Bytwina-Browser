@@ -48,6 +48,15 @@ pub fn internal_page(input: &str) -> Option<Internal> {
     Some(Internal::Known(page))
 }
 
+/// Tên trang nội bộ nếu chuỗi là `bytwina://<tên>` đã biết.
+/// Dùng để tab nội bộ nhận ra chính mình mà không phải tạo webview nội dung.
+pub fn internal_page_name(input: &str) -> Option<&'static str> {
+    match internal_page(input) {
+        Some(Internal::Known(page)) => Some(page),
+        _ => None,
+    }
+}
+
 /// Chuyển ô nhập địa chỉ thành URL tuyệt đối:
 /// - có scheme http/https → chuẩn hóa qua url::Url (host chữ thường, giữ đường dẫn);
 /// - scheme khác (file, javascript, data…) → từ chối, coi như tìm kiếm;

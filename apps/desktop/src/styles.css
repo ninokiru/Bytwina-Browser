@@ -965,6 +965,77 @@ button:disabled {
 .adblock-popover-close:hover { color: var(--text); background: var(--surface-2); }
 .adblock-popover-close svg { width: 14px; height: 14px; }
 
+/* Lời hỏi quyền nằm ngay trong bong bóng thông tin trang, trên phần thống kê. */
+.perm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 13px;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.perm-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.perm-origin {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.perm-action b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.perm-remember {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.perm-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Khi bong bóng đóng: chip nhắc nhỏ để không bỏ quên lời hỏi quyền. */
+.perm-toast {
+  position: fixed;
+  top: 52px;
+  right: 10px;
+  z-index: 55;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.perm-toast svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+
 /* Hỏi trước khi mở HTTP không mã hoá: hộp thoại chặn đường ở giữa cửa sổ, trên
    mọi bảng khác — trang không mở được cho tới khi người dùng trả lời. */
 .http-backdrop {
@@ -1797,6 +1868,15 @@ button:disabled {
   border-color: var(--ring);
 }
 
+/* Icon tìm kiếm phải có cỡ cố định: SVG mặc định 300×150 nếu thiếu luật này
+   sẽ phình to và đẩy ô nhập ra khỏi khung. */
+.settings-search svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
 .settings-search input {
   flex: 1 1 auto;
   min-width: 0;
@@ -1902,6 +1982,119 @@ select:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--ring);
 }
+
+/* Hộp chọn tự dựng (Select.tsx): nút gọn + danh sách nổi cùng ngôn ngữ thị giác. */
+.sel {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.sel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 132px;
+  max-width: 240px;
+  height: 34px;
+  padding: 0 10px 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.sel-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-3);
+}
+
+.sel-btn.open,
+.sel-btn:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--ring);
+  outline: none;
+}
+
+.sel-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sel-chevron {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.sel-btn.open .sel-chevron {
+  transform: rotate(180deg);
+}
+
+.sel-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 120;
+  min-width: 100%;
+  max-height: 264px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg, 0 12px 32px rgba(0, 0, 0, 0.22));
+  animation: sel-in 120ms ease-out;
+}
+
+.sel-menu.align-end {
+  left: auto;
+  right: 0;
+}
+
+@keyframes sel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.sel-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sel-option.active {
+  background: var(--surface-3);
+}
+
+.sel-option[aria-selected="true"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sel-check {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+
 
 input[type="checkbox"] {
   appearance: none;
@@ -2079,7 +2272,7 @@ input[type="checkbox"]:checked::after {
   min-height: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: clamp(40px, 14vh, 100px) 24px 32px;
+  padding: clamp(28px, 8vh, 72px) 24px 28px;
   text-align: center;
   user-select: none;
 }
@@ -2106,27 +2299,66 @@ input[type="checkbox"]:checked::after {
 .newtab-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 8px;
+  margin-bottom: 20px;
 }
 
 .newtab-brand img {
-  width: 44px;
-  height: 44px;
+  width: 30px;
+  height: 30px;
   object-fit: contain;
 }
 
 .newtab-brand b {
-  font-size: 28px;
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: -0.6px;
+  letter-spacing: 0.2px;
+  color: var(--muted);
+}
+
+/* Cụm giờ lớn kiểu trang tab mới của Brave/Arc: số mảnh, ngày bên dưới. */
+.ntp-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ntp-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.ntp-clock time {
+  font-size: clamp(46px, 7vw, 64px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -2.4px;
   color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ntp-clock span {
+  font-size: 13px;
+  color: var(--muted);
+  text-transform: capitalize;
 }
 
 .newtab-greeting {
-  margin: 14px 0 22px;
-  font-size: 13px;
+  margin: 10px 0 0;
+  font-size: 13.5px;
   color: var(--muted);
+}
+
+/* Chân trang: dòng riêng tư + gợi ý, tách khỏi lưới quick link. */
+.ntp-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 28px;
 }
 
 /* Ô tìm kiếm lớn kiểu Brave/Google: pill 56px, viền mảnh, bóng mềm. */
@@ -2136,6 +2368,7 @@ input[type="checkbox"]:checked::after {
   gap: 12px;
   width: 100%;
   height: 56px;
+  margin-top: 22px;
   padding: 0 10px 0 20px;
   border-radius: var(--radius-full);
   background: var(--surface-2);
@@ -2363,7 +2596,7 @@ input[type="checkbox"]:checked::after {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 10px 0 0;
+  margin: 0;
   font-size: 11px;
   color: var(--faint);
 }
@@ -2375,8 +2608,7 @@ input[type="checkbox"]:checked::after {
 }
 
 .ntp-hint {
-  margin: auto 0 0;
-  padding-top: 32px;
+  margin: 0;
   font-size: 11px;
   color: var(--faint);
 }

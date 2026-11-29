@@ -175,6 +175,9 @@ export default function App() {
   // giống Chrome/Brave: ô tìm kiếm lớn, quick link, không cần trang mạng.
   const isNewTab = active != null && (active.url === "about:blank" || active.url === "");
   const showNewTab = isNewTab && panel == null;
+  // Cài đặt là một tab thật (bytwina://settings) chứ không phải bảng nổi: đóng
+  // tab là đóng Cài đặt, chuyển tab là rời Cài đặt.
+  const settingsTabActive = active?.url === "bytwina://settings";
 
   // Đồng bộ ô địa chỉ khi tab chuyển trang, trừ khi người dùng đang gõ.
   // Tab mới hiện ô trống (như Chrome) thay vì chuỗi about:blank.
@@ -299,6 +302,8 @@ export default function App() {
   useEffect(() => {
     const un = listen<string>("browser://page", (e) => {
       if (e.payload === "newtab") void cmd("new_tab");
+      // Trang nội bộ mở thành tab thật, không phải bảng nổi nữa.
+      else if (e.payload === "settings") openSettingsPage("");
       else setPanel(e.payload as PanelKind);
     });
     return () => {
@@ -309,9 +314,12 @@ export default function App() {
   // WebView2 xin quyền (camera, micro, vị trí, thông báo, clipboard): Rust chỉ gửi
   // thông báo, quyết định là của người dùng ở đây.
   useEffect(() => {
-    const un = listen<SitePrompt>("browser://permission", (e) =>
-      setPrompts((list) => (list.some((p) => p.id === e.payload.id) ? list : [...list, e.payload])),
-    );
+    const un = listen<SitePrompt>("browser://permission", (e) => {
+      setPrompts((list) => (list.some((p) => p.id === e.payload.id) ? list : [...list, e.payload]));
+      // Thông báo quyền nằm trong bong bóng thông tin trang: mở sẵn để người
+      // dùng thấy ngay lời hỏi thay vì phải tự đoán bấm vào đâu.
+      setShieldPanelOpen(true);
+    });
     return () => {
       un.then((f) => f());
     };
@@ -667,7 +675,20 @@ export default function App() {
 
   // Bảng nổi và trang tab mới nằm trong webview thanh công cụ: mở chúng thì nới
   // webview này phủ toàn cửa sổ và ẩn webview nội dung, đóng thì trả bố cục cũ.
-  const overlay = panel != null || showNewTab || palette || help || viewer || qrUrl || colorPicker || findOpen || readerOpen || httpAsk != null || startupUpdateVisible;
+  const overlay =
+    panel != null ||
+    showNewTab ||
+    settingsTabActive ||
+    shieldPanelOpen ||
+    palette ||
+    help ||
+    viewer ||
+    qrUrl ||
+    colorPicker ||
+    findOpen ||
+    readerOpen ||
+    httpAsk != null ||
+    startupUpdateVisible;
   useEffect(() => {
     void cmd("panel_open", { on: overlay ? "1" : "0" }).catch(() => undefined);
     // Bảng mở thì focus phải nằm ở thanh công cụ (webview nội dung đã bị ẩn), để Esc đóng được bảng.
@@ -831,7 +852,20 @@ export default function App() {
 
   const openSettingsPage = (page: string) => {
     setSettingsPage(page);
-    setPanel("settings");
+    // Backend mở tab bytwina://settings (hoặc chuyển tới tab đã có), không mở trùng.
+    void cmd("open_internal", { page: "settings" }).catch(() => undefined);
+  };
+
+  const closeSettings = () => {
+    const tab = state.tabs.find((tb) => tb.url === "bytwina://settings");
+    if (tab) void cmd("close_tab", { id: String(tab.id) });
+    else setPanel(null);
+  };
+
+  const toggleSettings = () => {
+    const tab = state.tabs.find((tb) => tb.url === "bytwina://settings");
+    if (tab && state.activeTab === tab.id) closeSettings();
+    else openSettingsPage("");
   };
 
   // Thực hiện lệnh từ bảng Ctrl+K; dùng lại đúng các hàm mà phím tắt và menu đang gọi.
@@ -1233,7 +1267,11 @@ export default function App() {
           >
             <ShieldIcon />
             <span className="shield-count" aria-hidden="true">
-              {adblockCounts.page > 999 ? "999+" : adblockCounts.page.toLocaleString()}
+              {prompts.length > 0
+                ? "!"
+                : adblockCounts.page > 999
+                  ? "999+"
+                  : adblockCounts.page.toLocaleString()}
             </span>
           </button>
           {shieldPanelOpen && (
@@ -1248,6 +1286,18 @@ export default function App() {
                   <CloseIcon />
                 </button>
               </div>
+              {prompts[0] && (
+                <PermissionPrompt
+                  key={prompts[0].id}
+                  prompt={prompts[0]}
+                  onDone={() => {
+                    setPrompts((list) => list.slice(1));
+                    // Hết lời hỏi thì đóng bong bóng luôn: trang nội dung trở
+                    // lại (bong bóng mở là ẩn webview nội dung).
+                    if (prompts.length <= 1) setShieldPanelOpen(false);
+                  }}
+                />
+              )}
               <div className="adblock-stats">
                 <div className="adblock-stat current">
                   <strong aria-live="polite">{adblockCounts.page.toLocaleString()}</strong>
@@ -1314,7 +1364,7 @@ export default function App() {
             type="button"
             className="icon-btn"
             title={t("menu.passwords")}
-            onClick={() => setPanel("settings")}
+            onClick={() => openSettingsPage("settings-privacy")}
           >
             <KeyIcon />
           </button>
@@ -1328,10 +1378,10 @@ export default function App() {
             <HomeIcon />
           </button>
           <button
-            className={`icon-btn${panel === "settings" ? " active" : ""}`}
+            className={`icon-btn${settingsTabActive ? " active" : ""}`}
             data-panel="settings"
             title={t("bar.settings")}
-            onClick={() => toggle("settings")}
+            onClick={toggleSettings}
           >
             <SettingsIcon />
           </button>
@@ -1345,21 +1395,21 @@ export default function App() {
             // Backend tự phân biệt URL và từ khóa tìm kiếm (navigation::to_url_with).
             if (active) void cmd("navigate", { id: String(active.id), input: value });
           }}
-          onOpenSettings={() => setPanel("settings")}
+          onOpenSettings={() => openSettingsPage("")}
           layout={newTabLayout}
         />
       )}
 
-      {panel === "settings" ? (
+      {settingsTabActive && panel == null && (
         <Panel
           kind="settings"
-          onClose={() => setPanel(null)}
+          onClose={closeSettings}
           onOpen={(kind) => {
             setSettingsPage("");
-            setPanel(kind);
+            if (kind !== "settings") setPanel(kind);
           }}
           onNavigate={(url) => {
-            setPanel(null);
+            // Điều hướng ngay trong tab Cài đặt: tab đổi URL và trang Cài đặt tự đóng.
             if (active) void cmd("navigate", { id: String(active.id), input: url });
           }}
           privateMode={state.private}
@@ -1398,7 +1448,9 @@ export default function App() {
             },
           }}
         />
-      ) : panel ? (
+      )}
+
+      {panel != null && panel !== "settings" && (
         <div
           className="scrim"
           onMouseDown={(e) => {
@@ -1410,7 +1462,13 @@ export default function App() {
             onClose={() => setPanel(null)}
             onOpen={(kind) => {
               setSettingsPage("");
-              setPanel(kind);
+              // Từ bảng khác mở Cài đặt: đóng bảng rồi mở tab bytwina://settings.
+              if (kind === "settings") {
+                setPanel(null);
+                openSettingsPage("");
+              } else {
+                setPanel(kind);
+              }
             }}
             onNavigate={(url) => {
               setPanel(null);
@@ -1453,7 +1511,8 @@ export default function App() {
             }}
           />
         </div>
-      ) : null}
+      )}
+
 
       {viewer && <FileViewer onClose={() => setViewer(false)} />}
       {qrUrl && <QRCodeView url={qrUrl} onClose={() => setQrUrl(null)} />}
@@ -1483,11 +1542,15 @@ export default function App() {
         onAction={runAction}
       />
       {httpAsk && <HttpPrompt ask={httpAsk} onDone={() => setHttpAsk(null)} />}
-      {prompts[0] && (
-        <PermissionPrompt
-          prompt={prompts[0]}
-          onDone={() => setPrompts((list) => list.slice(1))}
-        />
+      {prompts.length > 0 && !shieldPanelOpen && (
+        <button
+          type="button"
+          className="perm-toast"
+          onClick={() => setShieldPanelOpen(true)}
+        >
+          <ShieldIcon />
+          <span>{t("perm.title")}</span>
+        </button>
       )}
     </div>
   );
@@ -1550,6 +1613,7 @@ function isSecure(url: string | undefined): boolean {
 }
 
 function tabTitle(tb: TabInfo): string {
+  if (tb.url === "bytwina://settings") return t("bar.settings");
   if (tb.title && tb.title !== "about:blank" && tb.title !== "about:blank/") return tb.title;
   if (!tb.url || tb.url === "about:blank" || tb.url === "about:blank/" || tb.url === "bytwina://newtab") {
     return "Thẻ mới";

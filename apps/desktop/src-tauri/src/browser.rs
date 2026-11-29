@@ -492,6 +492,19 @@ impl BrowserState {
                 None => t.url.clone(),
             })
     }
+
+    /// Tab đang mở đúng URL này (dùng để không mở trùng tab Cài đặt).
+    pub fn find_by_url(&self, url: &str) -> Option<u32> {
+        let inner = self.lock();
+        inner
+            .tabs
+            .iter()
+            .find(|t| match t.current() {
+                Some(e) => e.url == url,
+                None => t.url == url,
+            })
+            .map(|t| t.id)
+    }
 }
 
 /// Gửi toàn bộ trạng thái trình duyệt cho toolbar (webview tin cậy duy nhất).
@@ -566,6 +579,10 @@ const SHORTCUT_HOST: &str = "shortcut.bytwina.invalid";
 const SHORTCUT_FORWARD_JS: &str = r##"
 (function () {
   var HOST = "shortcut.bytwina.invalid";
+  // Mỗi lần gửi phải là một URL khác nhau. WebView2 bỏ qua việc gán location
+  // trùng đúng URL vừa bị chặn, nên thiếu số thứ tự thì bấm phím tắt lần hai
+  // trở đi sẽ không tới được Rust nữa.
+  var seq = 0;
   var FKEYS = { F1: 1, F5: 1, F6: 1, F11: 1 };
   var NAV_KEYS = { Tab: 1, PageUp: 1, PageDown: 1, Delete: 1, Home: 1, ArrowLeft: 1, ArrowRight: 1 };
   var PLAIN_LETTERS = "TWLDJHKRQ";
@@ -591,7 +608,9 @@ const SHORTCUT_FORWARD_JS: &str = r##"
   // Khung chính: điều hướng tới host giả để Rust bắt. Iframe: gửi cho khung cha.
   function send(p) {
     if (IS_TOP) {
-      location.href = "https://" + HOST + "/k?d=" + encodeURIComponent(JSON.stringify(p));
+      seq += 1;
+      location.href =
+        "https://" + HOST + "/k?n=" + seq + "&d=" + encodeURIComponent(JSON.stringify(p));
     } else {
       window.parent.postMessage({ bytwinaKey: p }, "*");
     }
@@ -677,6 +696,7 @@ fn http_gate(app: &AppHandle, label: &str, url: &Url) -> bool {
     }
     false
 }
+
 /// Tạo webview nội dung cho tab nếu chưa tồn tại.
 /// BẤT ĐỒNG BỘ theo thiết kế: `Window::add_child` deadlock khi gọi đồng bộ trên
 /// Windows (ADR-001), nên lệnh này trả về ngay và kết quả báo qua `browser://state`.
@@ -1102,6 +1122,22 @@ pub fn hide_others(app: &AppHandle, state: &BrowserState, active: u32) {
 /// Gọi khi chuyển tab: ẩn các webview khác, hiện (và tạo nếu cần) webview tab mới.
 pub fn focus_tab(app: &AppHandle, state: &BrowserState, id: u32) {
     let label = format!("tab-{id}");
+    // Tab Cài đặt (bytwina://settings): không có nội dung mạng để tải. Không tạo
+    // webview, ẩn mọi webview khác; toolbar tự nhận ra tab này qua browser://state
+    // và vẽ trang Cài đặt phủ cửa sổ.
+    if state
+        .url_of(id)
+        .as_deref()
+        .and_then(navigation::internal_page_name)
+        == Some("settings")
+    {
+        // Toolbar tự nhận ra tab nội bộ qua URL trong browser://state, nên ở đây
+        // chỉ cần dọn webview và bố cục, không phát thêm sự kiện (tránh vòng lặp
+        // open_internal ⇄ browser://page).
+        hide_others(app, state, id);
+        relayout(app, state);
+        return;
+    }
     // Bảng nổi đang phủ cửa sổ: vẫn tạo/nạp tab mới nhưng giữ ẩn, nếu không
     // webview vừa tạo sẽ nằm trên và che mất bảng.
     if PANEL_OPEN.load(std::sync::atomic::Ordering::SeqCst) {

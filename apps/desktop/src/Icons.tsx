@@ -4,10 +4,12 @@ import type { SVGProps } from "react";
 
 type Props = SVGProps<SVGSVGElement>;
 
-function Icon({ children, ...rest }: Props) {
+function Icon({ children, width = 24, height = 24, ...rest }: Props) {
   return (
     <svg
       viewBox="0 0 24 24"
+      width={width}
+      height={height}
       fill="none"
       stroke="currentColor"
       strokeWidth={1.8}
@@ -301,6 +303,21 @@ export const ChevronRightIcon = (p: Props) => (
     <path d="M9 6l6 6-6 6" />
   </Icon>
 );
+
+// Mũi tên xuống cho hộp chọn (select) tự dựng.
+export const ChevronDownIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M6 9l6 6 6-6" />
+  </Icon>
+);
+
+// Dấu tích cho mục đang chọn trong hộp chọn.
+export const CheckIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M5 12.5l4.5 4.5L19 7" />
+  </Icon>
+);
+
 
 // Đĩa + mũi tên: mục sao lưu trong Cài đặt.
 export const BackupIcon = (p: Props) => (

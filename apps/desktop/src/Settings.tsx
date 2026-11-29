@@ -6,6 +6,7 @@ import { ACCENTS, applyAccent, applyMotion, applyRadius, applyTheme } from "./th
 import "./Appearance.css";
 import PasswordVault from "./PasswordVault";
 import SessionManager from "./SessionManager";
+import Select from "./Select";
 import {
   AlertIcon,
   BackupIcon,
@@ -30,6 +31,7 @@ import {
 
 interface Diagnostics {
   appVersion: string;
+  bundleVersion?: string | null;
   webviewVersion: string;
   os: string;
   dbAvailable: boolean;
@@ -481,6 +483,12 @@ export default function Settings({
             <dl className="diag">
               <dt>{t("settings.version")}</dt>
               <dd>{diag?.appVersion ?? "—"}</dd>
+              {diag?.bundleVersion && diag.bundleVersion !== diag.appVersion ? (
+                <>
+                  <dt>{t("settings.bundleVersion")}</dt>
+                  <dd>{diag.bundleVersion}</dd>
+                </>
+              ) : null}
               <dt>{t("settings.webview")}</dt>
               <dd>{diag?.webviewVersion ?? "—"}</dd>
               <dt>{t("settings.storage")}</dt>
@@ -499,14 +507,19 @@ export default function Settings({
           </Section>
 
           <Section id="settings-appearance" title={t("settings.appearance")}>
-            <label className="settings-row">
+            <div className="settings-row">
               {t("settings.theme")}
-              <select value={theme} onChange={(e) => changeTheme(e.target.value)}>
-                <option value="system">{t("settings.themeSystem")}</option>
-                <option value="light">{t("settings.themeLight")}</option>
-                <option value="dark">{t("settings.themeDark")}</option>
-              </select>
-            </label>
+              <Select
+                value={theme}
+                onChange={changeTheme}
+                ariaLabel={t("settings.theme")}
+                options={[
+                  { value: "system", label: t("settings.themeSystem") },
+                  { value: "light", label: t("settings.themeLight") },
+                  { value: "dark", label: t("settings.themeDark") },
+                ]}
+              />
+            </div>
             <p className="settings-label">{lang === "en" ? "Accent color" : "Màu nhấn"}</p>
             <div className="accent-row" role="radiogroup" aria-label={lang === "en" ? "Accent color" : "Màu nhấn"}>
               {ACCENTS.map((a) => (
@@ -523,38 +536,45 @@ export default function Settings({
                 />
               ))}
             </div>
-            <label className="settings-row">
+            <div className="settings-row">
               {lang === "en" ? "Corner radius" : "Độ bo góc"}
-              <select value={radius} onChange={(e) => changeRadius(e.target.value)}>
-                <option value="default">{lang === "en" ? "Default" : "Mặc định"}</option>
-                <option value="sharp">{lang === "en" ? "Square" : "Vuông"}</option>
-                <option value="round">{lang === "en" ? "Rounder" : "Tròn hơn"}</option>
-              </select>
-            </label>
+              <Select
+                value={radius}
+                onChange={changeRadius}
+                options={[
+                  { value: "default", label: lang === "en" ? "Default" : "Mặc định" },
+                  { value: "sharp", label: lang === "en" ? "Square" : "Vuông" },
+                  { value: "round", label: lang === "en" ? "Rounder" : "Tròn hơn" },
+                ]}
+              />
+            </div>
             <label className="settings-row">
               {lang === "en" ? "Reduce motion" : "Giảm chuyển động"}
               <input type="checkbox" checked={reduceMotion} onChange={(e) => changeMotion(e.target.checked)} />
             </label>
-            <label className="settings-row">
+            <div className="settings-row">
               {t("settings.zoom")}
-              <select value={zoom} onChange={(e) => changeZoom(e.target.value)}>
-                {ZOOM_OPTIONS.map((z) => (
-                  <option key={z} value={String(z)}>
-                    {z}%
-                  </option>
-                ))}
-              </select>
-            </label>
+              <Select
+                value={zoom}
+                onChange={(v) => changeZoom(v)}
+                ariaLabel={t("settings.zoom")}
+                options={ZOOM_OPTIONS.map((z) => ({ value: String(z), label: `${z}%` }))}
+              />
+            </div>
           </Section>
 
           <Section id="settings-layout" title={t("settings.layout")}>
-            <label className="settings-row">
+            <div className="settings-row">
               {t("settings.tabLayout")}
-              <select value={tabLayout} onChange={(e) => changeTabLayout(e.target.value)}>
-                <option value="horizontal">{t("settings.layoutHorizontal")}</option>
-                <option value="vertical">{t("settings.layoutVertical")}</option>
-              </select>
-            </label>
+              <Select
+                value={tabLayout}
+                onChange={changeTabLayout}
+                options={[
+                  { value: "horizontal", label: t("settings.layoutHorizontal") },
+                  { value: "vertical", label: t("settings.layoutVertical") },
+                ]}
+              />
+            </div>
             <p className="hint">{t("settings.layoutHint")}</p>
             <label className="settings-stack">
               {t("settings.workspaceName")}
@@ -575,14 +595,18 @@ export default function Settings({
           </Section>
 
           <Section id="settings-newtab" title={t("settings.newTabPage")}>
-            <label className="settings-row">
+            <div className="settings-row">
               {t("settings.newTabLayout")}
-              <select value={newTabLayout} onChange={(e) => changeNewTabLayout(e.target.value)}>
-                <option value="blank">{t("settings.newTabBlank")}</option>
-                <option value="dashboard">{t("settings.newTabDashboard")}</option>
-                <option value="focus">{t("settings.newTabFocus")}</option>
-              </select>
-            </label>
+              <Select
+                value={newTabLayout}
+                onChange={changeNewTabLayout}
+                options={[
+                  { value: "blank", label: t("settings.newTabBlank") },
+                  { value: "dashboard", label: t("settings.newTabDashboard") },
+                  { value: "focus", label: t("settings.newTabFocus") },
+                ]}
+              />
+            </div>
             <p className="hint">{t("settings.newTabHint")}</p>
           </Section>
 
@@ -633,20 +657,21 @@ export default function Settings({
           </Section>
 
           <Section id="settings-startup" title={t("settings.startup")}>
-            <label className="settings-row">
+            <div className="settings-row">
               {t("settings.startup")}
-              <select
+              <Select
                 value={startup}
-                onChange={(e) => {
-                  setStartup(e.target.value);
-                  save("startupMode", e.target.value);
+                onChange={(v) => {
+                  setStartup(v);
+                  save("startupMode", v);
                 }}
-              >
-                <option value="restore">{t("settings.startupRestore")}</option>
-                <option value="home">{t("settings.startupHome")}</option>
-                <option value="blank">{t("settings.startupBlank")}</option>
-              </select>
-            </label>
+                options={[
+                  { value: "restore", label: t("settings.startupRestore") },
+                  { value: "home", label: t("settings.startupHome") },
+                  { value: "blank", label: t("settings.startupBlank") },
+                ]}
+              />
+            </div>
             <p className="hint">{t("settings.startupHint")}</p>
           </Section>
 
@@ -704,15 +729,19 @@ export default function Settings({
                 {lang === "en" ? "Always on (terms)" : "Luôn bật (theo điều khoản)"}
               </span>
             </div>
-            <label className="settings-row">
+            <div className="settings-row">
               {t("settings.clearRange")}
-              <select value={clearRange} onChange={(e) => setClearRange(e.target.value)}>
-                <option value="hour">{t("settings.clearRangeHour")}</option>
-                <option value="day">{t("settings.clearRangeDay")}</option>
-                <option value="week">{t("settings.clearRangeWeek")}</option>
-                <option value="all">{t("settings.clearRangeAll")}</option>
-              </select>
-            </label>
+              <Select
+                value={clearRange}
+                onChange={(v) => setClearRange(v)}
+                options={[
+                  { value: "hour", label: t("settings.clearRangeHour") },
+                  { value: "day", label: t("settings.clearRangeDay") },
+                  { value: "week", label: t("settings.clearRangeWeek") },
+                  { value: "all", label: t("settings.clearRangeAll") },
+                ]}
+              />
+            </div>
             <p className="hint">{t("settings.clearRangeHint")}</p>
             <button type="button" className="btn danger block" onClick={clearData}>
               <TrashIcon /> {t("settings.clearData")}
@@ -786,21 +815,22 @@ export default function Settings({
           </Section>
 
           <Section id="settings-performance" title={t("settings.performance")}>
-            <label className="settings-row">
+            <div className="settings-row">
               {t("settings.sleep")}
-              <select
+              <Select
                 value={sleep}
-                onChange={(e) => {
-                  setSleep(e.target.value);
-                  save("sleepMinutes", e.target.value);
+                onChange={(v) => {
+                  setSleep(v);
+                  save("sleepMinutes", v);
                 }}
-              >
-                <option value="0">{t("settings.sleepOff")}</option>
-                <option value="5">5 min</option>
-                <option value="15">15 min</option>
-                <option value="30">30 min</option>
-              </select>
-            </label>
+                options={[
+                  { value: "0", label: t("settings.sleepOff") },
+                  { value: "5", label: "5 min" },
+                  { value: "15", label: "15 min" },
+                  { value: "30", label: "30 min" },
+                ]}
+              />
+            </div>
             <p className="hint">{t("settings.performanceHint")}</p>
           </Section>
 
@@ -864,13 +894,17 @@ export default function Settings({
           </Section>
 
           <Section id="settings-languages" title={t("settings.languages")}>
-            <label className="settings-row">
+            <div className="settings-row">
               {t("settings.language")}
-              <select value={lang} onChange={(e) => changeLang(e.target.value as Lang)}>
-                <option value="vi">{t("settings.langVi")}</option>
-                <option value="en">{t("settings.langEn")}</option>
-              </select>
-            </label>
+              <Select
+                value={lang}
+                onChange={(v) => changeLang(v as Lang)}
+                options={[
+                  { value: "vi", label: t("settings.langVi") },
+                  { value: "en", label: t("settings.langEn") },
+                ]}
+              />
+            </div>
           </Section>
 
           <Section id="settings-passwords" title={t("settings.passwords")}>
