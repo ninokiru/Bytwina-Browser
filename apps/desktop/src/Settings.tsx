@@ -219,9 +219,7 @@ export default function Settings({
   };
 
   const openBackupFolder = () => {
-    void cmd("backup_dir")
-      .then((d) => cmd("file_open_external", { path: String(d) }))
-      .catch((e) => setMessage(String(e)));
+    void cmd("backup_open_folder").catch((e) => setMessage(String(e)));
   };
 
   // Đọc lại toàn bộ giá trị đang lưu — dùng lúc mở trang và sau khi đặt lại.

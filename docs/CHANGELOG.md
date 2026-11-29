@@ -22,6 +22,11 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   runtime.
 
 ### Sửa
+- **Mở tệp đã tải không mở được**: nút "Mở tệp"/"Thư mục" (bảng ⤓ và thông báo góc
+  màn hình) đi qua `file_open_external`, mà lệnh đó chỉ mở tệp người dùng tự chọn
+  trong hộp thoại, nên luôn báo "tệp này chưa được chọn trong phiên hiện tại". Nay
+  có `downloads_open` lấy đường dẫn từ CSDL theo id, cũng như `backup_open_folder`
+  tự dựng đường dẫn thư mục bản lưu ở phía Rust.
 - **Mục "Trang mới" trong Cài đặt**: khối cài đặt bố cục trang mới đã có sẵn trong ô
   nội dung nhưng thiếu trong mục lục nên không bấm tới được; nay có mục riêng. Chuỗi
   của ô luật chặn tùy chỉnh cũng chuyển sang `t()` thay vì viết cứng.

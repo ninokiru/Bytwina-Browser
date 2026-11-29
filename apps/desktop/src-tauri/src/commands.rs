@@ -513,6 +513,29 @@ pub async fn browser_command(
             let path = access.check(std::path::Path::new(&path))?;
             crate::fileview::read(&path)
         }
+        // Mở tệp/thư mục của một mục trong danh sách tải xuống. Đường dẫn lấy từ
+        // CSDL chứ không nhận từ webview, nên không phải nới allowlist của
+        // `file_open_external` (vốn chỉ mở tệp người dùng tự chọn trong hộp thoại).
+        "downloads_open" => {
+            let id = arg("id")?.parse::<i64>().map_err(|_| "id không hợp lệ")?;
+            let folder = arg("folder")? == "1";
+            let db = db_handle(&app)?;
+            let path = db
+                .list_downloads()?
+                .into_iter()
+                .find(|d| d.id == id)
+                .map(|d| d.path)
+                .filter(|p| !p.is_empty())
+                .ok_or("mục tải xuống không còn trong danh sách")?;
+            let target = std::path::Path::new(&path);
+            let target = if folder {
+                target.parent().unwrap_or(target).to_path_buf()
+            } else {
+                target.to_path_buf()
+            };
+            tauri_plugin_opener::open_path(target, None::<&str>).map_err(|e| e.to_string())?;
+            Ok(Value::Null)
+        }
         "file_open_external" => {
             let path = arg("path")?;
             let access = app.state::<crate::fileview::FileAccess>();
@@ -1464,11 +1487,13 @@ pub async fn browser_command(
             let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
             to_json(crate::backup::list(&dir))
         }
-        // Người dùng không phải đoán đường dẫn thư mục sao lưu.
-        "backup_dir" => {
+        // Mở thẳng thư mục bản lưu: đường dẫn do Rust tự dựng, không nhận từ webview.
+        "backup_open_folder" => {
             let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
             let path = crate::backup::dir(&dir);
-            Ok(Value::String(path.to_string_lossy().into_owned()))
+            std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+            tauri_plugin_opener::open_path(path, None::<&str>).map_err(|e| e.to_string())?;
+            Ok(Value::Null)
         }
         "backup_restore" => {
             let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;

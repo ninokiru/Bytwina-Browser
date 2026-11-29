@@ -208,10 +208,12 @@ export default function Panel({
     }
   };
 
-  // Mở tệp đã tải, hoặc thư mục chứa nó.
-  const openDownload = (path: string, folder: boolean) => {
-    const target = folder ? folderOf(path) : path;
-    void cmd("file_open_external", { path: target }).catch(() => undefined);
+  // Mở tệp đã tải, hoặc thư mục chứa nó. Rust tự lấy đường dẫn từ CSDL theo id
+  // nên webview không phải (và không thể) đưa đường dẫn tùy ý vào.
+  const openDownload = (id: number, folder: boolean) => {
+    void cmd("downloads_open", { id: String(id), folder: folder ? "1" : "0" }).catch(
+      () => undefined,
+    );
   };
 
   // Tiến độ tải: WebView2 báo từng đợt byte, nên bảng cập nhật ngay cả khi
@@ -510,14 +512,14 @@ export default function Panel({
                       <button
                         type="button"
                         className="btn"
-                        onClick={() => openDownload(d.path, false)}
+                        onClick={() => openDownload(d.id, false)}
                       >
                         {t("panel.downloadOpen")}
                       </button>
                       <button
                         type="button"
                         className="btn"
-                        onClick={() => openDownload(d.path, true)}
+                        onClick={() => openDownload(d.id, true)}
                       >
                         {t("panel.downloadFolder")}
                       </button>
@@ -1091,12 +1093,6 @@ function MenuItem({
 function fileName(path: string): string {
   const parts = path.split(/[\\/]/);
   return parts[parts.length - 1] || path;
-}
-
-/// Thư mục chứa tệp, để mở bằng Explorer.
-function folderOf(path: string): string {
-  const cut = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"));
-  return cut > 0 ? path.slice(0, cut) : path;
 }
 
 /// Dung lượng dạng ngắn: 1,4 MB. Dưới 1 KB thì hiện số byte.

@@ -30,21 +30,15 @@ export default function DownloadOverlay() {
   const seenIds = useRef<Set<number>>(new Set());
   const pollTimer = useRef<number | null>(null);
 
-  // Mở tệp hoặc thư mục chứa tệp
-  const openPath = async (path: string, openFolder: boolean) => {
+  // Mở tệp hoặc thư mục chứa tệp: Rust lấy đường dẫn từ CSDL theo id, không nhận
+  // đường dẫn từ webview (xem `downloads_open`).
+  const openPath = async (id: number, openFolder: boolean) => {
     try {
-      await cmd("file_open_external", { path: openFolder ? getFolder(path) : path });
+      await cmd("downloads_open", { id: String(id), folder: openFolder ? "1" : "0" });
     } catch (e) {
       console.error("openPath", e);
     }
   };
-
-  function getFolder(filePath: string): string {
-    const i = filePath.lastIndexOf("\\");
-    const j = filePath.lastIndexOf("/");
-    const sep = Math.max(i, j);
-    return sep >= 0 ? filePath.slice(0, sep) : filePath;
-  }
 
   function formatTime(ts: number): string {
     const d = new Date(ts * 1000);
@@ -143,10 +137,10 @@ export default function DownloadOverlay() {
             </div>
           </div>
           <div className="dl-actions">
-            <button className="dl-btn" onClick={() => void openPath(t.path, false)} title={en ? "Open file" : "Mở tệp"}>
+            <button className="dl-btn" onClick={() => void openPath(t.id, false)} title={en ? "Open file" : "Mở tệp"}>
               📄
             </button>
-            <button className="dl-btn" onClick={() => void openPath(t.path, true)} title={en ? "Open folder" : "Mở thư mục"}>
+            <button className="dl-btn" onClick={() => void openPath(t.id, true)} title={en ? "Open folder" : "Mở thư mục"}>
               📁
             </button>
             <button className="dl-btn close" onClick={() => setToasts((prev) => prev.filter((x) => x.key !== t.key))} aria-label={en ? "Dismiss" : "Đóng"}>
