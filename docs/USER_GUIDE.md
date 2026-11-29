@@ -9,8 +9,8 @@
 - **Riêng tư:** nút 🕶 để bật/tắt. Khi bật, các tab được nạp lại bằng profile InPrivate và không ghi lịch sử; trạng thái tạm của trang (vị trí cuộn) mất.
 - **Popup:** link mở tab mới bằng `target=_blank` sẽ thành tab nền, tối đa 16 tab mỗi lượt.
 - **Xóa dữ liệu:** Cài đặt ⚙ → "Xóa dữ liệu duyệt web".
-- **Phím tắt:** Ctrl+T, Ctrl+L, Ctrl+R, Alt+←/→, Esc (dừng tải). Chỉ hoạt động khi tiêu điểm ở thanh công cụ.
+- **Phím tắt:** Ctrl+T, Ctrl+L, Ctrl+R, Alt+←/→, Esc (dừng tải). Hoạt động cả khi tiêu điểm nằm trong trang: trang không nhận được phím tắt này (`AcceleratorKeyPressed`, ADR-017).
 
 ## Hạn chế hiện tại
-- Trang http không mã hóa bị chặn (trừ localhost), xem ADR-011.
+- Trang `http://` không mã hóa (trừ localhost) bị chặn mặc định. Lần đầu mở một địa chỉ `http://` như vậy, app hỏi một lần cho mỗi origin `http://host[:port]`; chọn **Vẫn mở** thì trang mở, tick **Nhớ lựa chọn** thì lần sau không hỏi nữa (ADR-011, ADR-018).
 - Cần WebView2 Runtime (thường có sẵn trên Windows 10/11).

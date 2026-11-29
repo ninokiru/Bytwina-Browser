@@ -2,7 +2,8 @@
 
 ## Tự động (đã chạy trên CI, Windows; xem lần chạy gần nhất của `ci.yml`)
 - `apps/desktop/src-tauri/src/db.rs` (module `tests`): bookmark, lịch sử, cài đặt, phiên (kèm ghim/nhóm), tải xuống, danh sách đọc, nâng cấp schema v1 → v2.
-- `navigation.rs`: chuẩn hóa địa chỉ (kể cả `host:port`, localhost), chặn giao thức nguy hiểm, chính sách HTTPS-first, danh sách chặn popup.
+- `navigation.rs`: chuẩn hóa địa chỉ (kể cả `host:port`, localhost), chặn giao thức nguy hiểm, chính sách HTTPS-first, danh sách chặn popup, `HttpGuard` (origin http `host[:port]`, hỏi một lần cho mỗi origin, danh sách đã lưu dạng JSON sắp xếp).
+- `errors.rs`: `should_report` (bỏ qua `about:blank`, URL rỗng, lần tải bị huỷ), `escape_html`, `page_html` (không sinh thẻ `<html>`).
 - `browser.rs`: tab, ghim, riêng tư, lịch sử back/forward, giới hạn lịch sử, tên file tải xuống.
 - Chạy: `cargo test --all-targets` trong `apps/desktop/src-tauri` (CI đã có bước này).
 
@@ -15,6 +16,9 @@
 - [ ] Gõ địa chỉ có/không có `https://`, từ khóa tìm kiếm, `javascript:` (phải bị từ chối).
 - [ ] Đổi kích thước cửa sổ: toolbar không bị đè, tab nội dung khớp.
 - [ ] Đổi DPI (125%, 150%): nội dung không lệch.
+- [ ] Trang lỗi: gõ tên miền sai → tab hiện trang lỗi kèm URL + "Thử lại"; bấm Thử lại sau khi mạng trở lại thì trang mở đúng. Đổi tab sang trang khác phải không hiện trang lỗi.
+- [ ] HTTP: mở một địa chỉ `http://` ngoài localhost (router/NAS) → hộp thoại hiện đúng origin; "Không mở" thì tab đứng yên, "Vẫn mở" thì trang mở; tick nhớ rồi khởi động lại app → lần sau không hỏi.
+- [ ] Phím tắt khi tiêu điểm trong trang: Ctrl+T, Ctrl+W, Ctrl+L, Ctrl+R vẫn chạy (không bị trang nuốt).
 - [ ] Mở 10 tab trong 1 giờ: không crash, RAM không tăng liên tục.
 - [ ] Tải một file (PDF, ZIP): có trong panel ⤓, file nằm trong Downloads, không ghi đè file cũ.
 - [ ] Lịch sử và dấu trang: thêm, tìm, xóa.

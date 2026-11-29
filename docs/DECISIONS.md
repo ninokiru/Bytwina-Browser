@@ -115,10 +115,10 @@
   Nhập địa chỉ có `http://` được nâng cấp lên `https://` (trừ localhost).
 - **Lý do:** không cho bấm link khiến trình duyệt không dùng được. Chính sách này giữ ranh giới: nội dung từ xa vẫn không có quyền IPC.
 - **Hệ quả và rủi ro:**
-  - Nhiều trang chỉ có http sẽ không mở được. Chưa có cơ chế cho phép thủ công từng trang.
+  - Nhiều trang chỉ có http sẽ không mở được. Cập nhật 2026-11-23: ADR-018 thêm hộp thoại cho phép theo origin `http://host[:port]` thay cho chặn im lặng.
   - Chưa kiểm chứng: `on_navigation` có áp dụng cho `navigate()` từ Rust không. Nếu có, điều hướng do app khởi tạo vẫn đi qua chính sách này (các URL đó đều https/about:blank nên không bị chặn).
   - Chưa kiểm chứng trên Windows: bấm link, chuyển hướng (redirect) từ https sang http sẽ bị chặn.
-- **Việc tiếp theo:** kiểm thử trên Windows với 20 trang thực tế; cân nhắc cho phép http theo từng trang sau xác nhận của người dùng.
+- **Việc tiếp theo:** kiểm thử trên Windows với 20 trang thực tế. Cho phép http theo từng trang đã làm ở ADR-018 (hỏi theo origin, không theo từng URL).
 
 ## ADR-012: Phiên làm việc lưu trạng thái tab; chế độ riêng tư tạo lại webview
 

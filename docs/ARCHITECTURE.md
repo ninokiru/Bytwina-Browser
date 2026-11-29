@@ -49,7 +49,8 @@ chỉ ghép chúng thành bức tranh tổng thể.
 | `browser.rs` | Vòng đời tab: tạo/đóng webview, kích hoạt, bố trí, phiên, popup, sự kiện tải trang |
 | `commands.rs` | `browser_command`: bảng `match` duy nhất cho mọi thao tác từ toolbar |
 | `tabs.rs` | Trạng thái tab (tiêu đề, URL, ghim, nhóm, đang tải) và phát trạng thái về UI |
-| `navigation.rs` | Chuẩn hóa URL, trang nội bộ `bytwina://…`, chặn origin của chính app |
+| `navigation.rs` | Chuẩn hóa URL, trang nội bộ `bytwina://…`, chặn origin của chính app, cổng HTTP theo origin (`HttpGuard`, ADR-018) |
+| `errors.rs`, `errors/webview2.rs` | Trang lỗi khi `NavigationCompleted` báo hỏng; thay DOM thay vì `NavigateToString` (ADR-018) |
 | `filters.rs`, `filters/webview2.rs` | Chặn request bằng adblock-rust qua `WebResourceRequested` (ADR-015) |
 | `cosmetic.rs`, `cosmetic/webview2.rs` | Ẩn phần tử bằng CSS sau khi tải trang (M4b) |
 | `permissions.rs`, `permissions/webview2.rs` | `PermissionRequested`: hỏi người dùng, nhớ theo origin |

@@ -8,7 +8,7 @@ Trạng thái: **chưa biên dịch, chưa chạy thử** cho mọi mục M2–M
 - [~] M10 — Trải nghiệm nâng cao (đã làm: tìm tab, danh sách đọc, theme sáng/tối, tab ngủ, tra từ điển, chia màn hình, workspace; chưa làm: quick actions, per-site, PiP, cử chỉ)
 - [~] M1 — Nền tảng trình duyệt: thanh địa chỉ, điều hướng, tab, trang tab mới
   - [x] Trang tab mới trong webview toolbar: ô tìm kiếm lớn, chọn công cụ tìm kiếm, quick link từ dấu trang/lịch sử, gợi ý khi rỗng (chưa kiểm chứng runtime trên Windows)
-  - [ ] Phím tắt toàn cục (Ctrl+T/W/L/R hiện chỉ hoạt động khi focus vào toolbar)
+  - [x] Phím tắt Ctrl+T/W/L/R khi focus nằm trong trang (bắt `AcceleratorKeyPressed`, ADR-017)
   - [x] Popup: chặn cửa sổ mới, URL hợp lệ mở thành tab nền (hàng đợi 16 mục)
 - [~] M2 — Dữ liệu: SQLite (bookmark, lịch sử, cài đặt, phiên, ghi chú, tiện ích). Schema v6.
   - [x] Phiên lưu cả tab ghim và nhóm tab
