@@ -109,9 +109,28 @@ unsafe fn on_completed(
     Ok(())
 }
 
+/// Lần tải này bị chính sách chặn để hỏi người dùng (`browser::http_gate`).
+///
+/// Huỷ điều hướng trong `on_navigation` cũng sinh một `NavigationCompleted` thất
+/// bại, nên không có cổng này thì người dùng vừa thấy hộp thoại HTTP vừa thấy
+/// trang lỗi cho đúng URL đang chờ trả lời.
+fn blocked_pending_permission(app: &AppHandle, url: &str) -> bool {
+    let Ok(parsed) = tauri::Url::parse(url) else {
+        return false;
+    };
+    if !crate::navigation::http_needs_permission(&parsed) {
+        return false;
+    }
+    app.try_state::<crate::navigation::HttpGuard>()
+        .is_some_and(|guard| !guard.allows(&parsed))
+}
+
 /// Thay nội dung tài liệu bằng trang lỗi (xem vì sao không dùng `NavigateToString`
 /// ở đầu `errors.rs`).
 fn show_page(app: &AppHandle, label: &str, url: &str, status: &COREWEBVIEW2_WEB_ERROR_STATUS) {
+    if blocked_pending_permission(app, url) {
+        return;
+    }
     let Some(webview) = app.get_webview(label) else {
         return;
     };
