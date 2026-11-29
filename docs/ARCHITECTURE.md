@@ -56,6 +56,7 @@ chỉ ghép chúng thành bức tranh tổng thể.
 | `permissions.rs`, `permissions/webview2.rs` | `PermissionRequested`: hỏi người dùng, nhớ theo origin |
 | `passwords.rs` | Kho mật khẩu: Argon2id + AES-256-GCM, khóa chỉ trong RAM |
 | `db.rs` | SQLite (rusqlite bundled, ADR-005): lịch sử, dấu trang, đọc, tải xuống, cài đặt, phiên |
+| `downloads.rs`, `downloads/webview2.rs` | `DownloadStarting` + `BytesReceivedChanged`/`StateChanged` của COM: tiến độ, huỷ, trạng thái cho bảng Tải xuống (Tauri vẫn chốt đường dẫn + ghi DB) |
 | `backup.rs` | `VACUUM INTO` ra bản sao; khôi phục ghi marker, áp dụng lúc mở DB |
 | `update.rs` | Hỏi GitHub Releases, xác minh chữ ký minisign, cài NSIS (ADR-010) |
 | `diagnostics.rs` | Phiên bản app/webview, đường dẫn dữ liệu cho trang Cài đặt |

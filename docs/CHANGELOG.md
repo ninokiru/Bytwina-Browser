@@ -8,12 +8,23 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 - **Trang lỗi điều hướng**: khi tài liệu chính của tab tải hỏng (sai tên miền, mất mạng, chứng
   chỉ lỗi), tab hiện trang lỗi thay vì giữ nguyên trang cũ: URL, lý do ngắn, nút "Thử lại".
   Ghi đè DOM nên không sinh thêm mục lịch sử như `NavigateToString`. CHƯA kiểm chứng runtime.
+- **Tiến độ và nút huỷ cho tải xuống**: panel ⤓ có thanh tiến độ + số byte của từng
+  lượt đang chạy, nút Huỷ, và nút "Mở tệp"/"Thư mục" cho mục đã xong. Đọc thẳng
+  `ICoreWebView2DownloadOperation` vì sự kiện tải của Tauri không có số byte. CHƯA
+  kiểm chứng runtime.
+- **Gỡ origin HTTP đã cho phép**: Cài đặt → HTTP liệt kê các origin đã nhớ và cho gỡ
+  từng cái; bấm Gỡ thì lần sau vào origin đó lại bị hỏi. CHƯA kiểm chứng runtime.
+- **Mở thư mục sao lưu**: nút cạnh "Tạo bản lưu" để mở đúng thư mục chứa các tệp
+  `bytwina-*.db`.
 - **Hộp thoại cho phép HTTP theo origin**: `http://` ngoài localhost vẫn bị chặn mặc định,
   nhưng lần đầu vào một origin thì hỏi (router, NAS, máy in, trang nội bộ), có thể nhớ lựa chọn
   vào `settings.httpAllowedOrigins`; trả lời xong là mở lại đúng URL đang chờ. CHƯA kiểm chứng
   runtime.
 
 ### Sửa
+- **Mục "Trang mới" trong Cài đặt**: khối cài đặt bố cục trang mới đã có sẵn trong ô
+  nội dung nhưng thiếu trong mục lục nên không bấm tới được; nay có mục riêng. Chuỗi
+  của ô luật chặn tùy chỉnh cũng chuyển sang `t()` thay vì viết cứng.
 - **Phím tắt vẫn chạy khi focus nằm trong trang** (Windows): bắt thêm
   `AcceleratorKeyPressed` ở tầng WebView2 nên `Ctrl+T`/`W`/`L`/`R`, `Ctrl+1..9`,
   `Ctrl+Tab`, `F1`/`F5`/`F6`/`F11`, `Alt+←/→/Home` hoạt động cả khi đang gõ trong ô

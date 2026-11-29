@@ -5,6 +5,8 @@
 - `navigation.rs`: chuẩn hóa địa chỉ (kể cả `host:port`, localhost), chặn giao thức nguy hiểm, chính sách HTTPS-first, danh sách chặn popup, `HttpGuard` (origin http `host[:port]`, hỏi một lần cho mỗi origin, danh sách đã lưu dạng JSON sắp xếp).
 - `errors.rs`: `should_report` (bỏ qua `about:blank`, URL rỗng, lần tải bị huỷ), `escape_html`, `page_html` (không sinh thẻ `<html>`).
 - `browser.rs`: tab, ghim, riêng tư, lịch sử back/forward, giới hạn lịch sử, tên file tải xuống.
+- `downloads.rs`: cấp id tăng dần, bỏ qua tổng byte ≤ 0, chốt bản ghi khi xong.
+- `backup.rs`: tên tệp không hợp lệ, tạo/liệt kê/xoá bản lưu, khôi phục áp dụng ở lần mở CSDL sau, marker chỉ dùng một lần.
 - Chạy: `cargo test --all-targets` trong `apps/desktop/src-tauri` (CI đã có bước này).
 
 **Trạng thái:** CI xanh ở lần chạy gần nhất; kiểm thử thủ công trên Windows vẫn chưa thực hiện.
@@ -21,6 +23,10 @@
 - [ ] Phím tắt khi tiêu điểm trong trang: Ctrl+T, Ctrl+W, Ctrl+L, Ctrl+R vẫn chạy (không bị trang nuốt).
 - [ ] Mở 10 tab trong 1 giờ: không crash, RAM không tăng liên tục.
 - [ ] Tải một file (PDF, ZIP): có trong panel ⤓, file nằm trong Downloads, không ghi đè file cũ.
+- [ ] Tải file lớn: bảng Tải xuống hiện thanh tiến độ + số byte tăng dần; bấm Huỷ thì dừng và mục đó không còn ở danh sách đang chạy.
+- [ ] Mục đã tải xong: "Mở tệp" mở đúng tệp, "Thư mục" mở Explorer đúng thư mục.
+- [ ] Cài đặt → HTTP: origin đã cho phép hiện trong danh sách; bấm Gỡ thì lần vào lại origin đó bị hỏi lại; khởi động lại app vẫn đúng.
+- [ ] Cài đặt → Sao lưu: tạo bản lưu, "Mở thư mục" mở đúng thư mục; khôi phục rồi khởi động lại thì dữ liệu là bản đã chọn; xoá bản lưu thì mất khỏi danh sách.
 - [ ] Lịch sử và dấu trang: thêm, tìm, xóa.
 - [ ] Chế độ 🕶: trang mới không vào lịch sử.
 - [ ] Xóa dữ liệu duyệt web: lịch sử, tải xuống, phiên đều trống.

@@ -6,9 +6,14 @@
 - **Tìm tab:** nút ⊞.
 - **Lưu trang:** ☆ (dấu trang), 🔖 (danh sách đọc).
 - **Tải xuống:** file tải về nằm trong thư mục Downloads; xem danh sách bằng nút ⤓.
+  Mục đang tải có thanh tiến độ, số byte và nút **Huỷ**; mục đã xong có **Mở tệp** và **Thư mục**.
 - **Riêng tư:** nút 🕶 để bật/tắt. Khi bật, các tab được nạp lại bằng profile InPrivate và không ghi lịch sử; trạng thái tạm của trang (vị trí cuộn) mất.
 - **Popup:** link mở tab mới bằng `target=_blank` sẽ thành tab nền, tối đa 16 tab mỗi lượt.
 - **Xóa dữ liệu:** Cài đặt ⚙ → "Xóa dữ liệu duyệt web".
+- **Sao lưu:** Cài đặt ⚙ → Sao lưu: tạo bản sao CSDL, mở thư mục chứa bản sao, khôi phục
+  (áp dụng ở lần khởi động sau), xoá bản sao.
+- **Origin HTTP đã nhớ:** Cài đặt ⚙ → HTTP liệt kê các origin đã cho phép; bấm **Gỡ** để
+  lần sau phải hỏi lại.
 - **Phím tắt:** Ctrl+T, Ctrl+L, Ctrl+R, Alt+←/→, Esc (dừng tải). Hoạt động cả khi tiêu điểm nằm trong trang: trang không nhận được phím tắt này (`AcceleratorKeyPressed`, ADR-017).
 
 ## Hạn chế hiện tại
