@@ -129,7 +129,6 @@ Dữ liệu lưu ở đâu và app kết nối tới đâu: [docs/PRIVACY.md](do
 - Nhiều hồ sơ người dùng tách biệt: chưa.
 - Luật chặn phần tử **chung** (`.advert` không kèm tên miền) hiện chưa khớp; luật theo tên miền (`site##.advert`) vẫn chạy. Xem [docs/ROADMAP.md](docs/ROADMAP.md).
 - Chưa ký số code signing; chưa có bản Linux/macOS.
-- Chưa ký số code signing; chưa có bản Linux/macOS.
 
 ## Build từ mã nguồn
 
@@ -137,11 +136,11 @@ Cần: Rust stable (MSVC), Node.js 22, WebView2 Runtime.
 
 ```powershell
 cd apps/desktop
-npm ci
+npm install
 npx tauri build --bundles nsis
 ```
 
-CI trên GitHub Actions (`windows-2025`) chạy: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo check/test --all-targets`, type check + build frontend. Bộ cài sinh ra khi đẩy tag `v*.*.*` (workflow `release.yml`).
+CI trên GitHub Actions (`windows-2025`) chạy: `cargo fmt --check` (chỉ cảnh báo, không chặn), `cargo clippy -D warnings`, `cargo check/test --all-targets`, type check + build frontend. Bộ cài **tự phát hành** sau mỗi lần CI xanh trên `main` (workflow `release.yml`): version tăng là *bản lớn*, cùng version là *bản nhỏ* — chi tiết ở [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Tài liệu
 

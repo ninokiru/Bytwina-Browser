@@ -3,6 +3,9 @@ name: Screenshots
 # Chụp ảnh giao diện thật từ preview.html (dựng bằng Vite, chụp bằng Edge có sẵn
 # trên runner Windows) để docs/screenshots/ là ảnh thật chứ không phải mockup.
 # Chạy khi giao diện đổi; có thể chạy tay. Không chặn CI: lỗi ở đây chỉ là thiếu ảnh.
+#
+# Commit ảnh mang "[skip ci]" để không kéo theo CI rồi kéo theo Release: ảnh
+# không phải mã nên không cần phát hành bản mới vì nó.
 on:
   push:
     branches: [main]
@@ -16,14 +19,25 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+
 jobs:
   capture:
+    name: Chụp giao diện
     runs-on: windows-2025
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
       - name: Install dependencies
         working-directory: apps/desktop
         shell: pwsh
@@ -42,17 +56,21 @@ jobs:
       - name: Capture
         shell: pwsh
         run: node scripts/capture-screens.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: screenshots
           path: docs/screenshots
           if-no-files-found: error
+          retention-days: 14
       - name: Commit changed screenshots
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Nhánh có thể đã tiến trong lúc chụp: rebase trước rồi mới commit.
+          git pull --rebase --autostash
           git add docs/screenshots
-          if (git diff --cached --quiet) { Write-Output "Ảnh không đổi."; exit 0 }
-          git commit -m "docs: cập nhật ảnh chụp giao diện"
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Output "Ảnh không đổi."; exit 0 }
+          git commit -m "docs: cập nhật ảnh chụp giao diện [skip ci]"
           git push

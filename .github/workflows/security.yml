@@ -13,14 +13,23 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: security
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+
 jobs:
   cargo-audit:
+    name: cargo audit
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/desktop/src-tauri
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-audit
@@ -55,15 +64,19 @@ jobs:
           exit "$status"
 
   npm-audit:
+    name: npm audit
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/desktop
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
       - name: npm audit
         run: |
           if [ -f package-lock.json ]; then npm audit --audit-level=high; else echo "::warning::Thiếu package-lock.json, bỏ qua npm audit"; fi

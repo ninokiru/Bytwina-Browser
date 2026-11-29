@@ -9,14 +9,26 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: benchmarks
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "22"
+  CARGO_TERM_COLOR: always
+
 jobs:
   probes:
+    name: Micro-probe
     runs-on: windows-2025
+    timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
       - name: Install dependencies
         working-directory: apps/desktop
         shell: pwsh
@@ -56,7 +68,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           exit ${PIPESTATUS[0]}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: benchmark-logs

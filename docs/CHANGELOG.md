@@ -5,6 +5,15 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 ## Chưa phát hành
 
 ### Thêm
+- **Phát hành tự động sau mỗi lần đẩy lên `main`**: CI xanh là `release.yml` tự build và
+  phát hành, không cần tạo tag tay. Tag mang thêm mốc thời gian giờ Việt Nam —
+  `v0.0.1-2911260933` (29/11/2026 09:33) — nên nhiều bản cùng version không đè nhau:
+  version cao hơn bản đã phát hành là **bản lớn** (`Bản lớn v0.0.1 · 2911260933`, công
+  khai, là bản "latest"), cùng version là **bản nhỏ** (`Bản nhỏ v0.0.1 · 2911260933`,
+  đánh dấu prerelease để không lấy mất vị trí latest). Release tạo ở dạng nháp, kiểm tra
+  đủ tệp rồi mới công bố. Chạy tay có thể chọn `bump` (patch/minor/major) hoặc nhập số
+  cụ thể: workflow tự ghi 6 chỗ version, commit `chore(release): vX.Y.Z` rồi build đúng
+  commit đó. CHƯA chạy.
 - **Tắt/bật từng danh sách chặn quảng cáo**: Cài đặt → Chặn quảng cáo liệt kê từng
   danh sách với ô chọn; tắt một danh sách thì engine dựng lại không có nó (file vẫn
   nằm trên đĩa và vẫn hiện trong danh sách để bật lại). Luật riêng custom.txt không
@@ -73,6 +82,14 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   đường chuyển phím cũ nên không có tổ hợp mới nào bị chiếm. CHƯA kiểm chứng runtime.
 
 ### Thay đổi
+- **Viết lại toàn bộ workflow GitHub Actions**: action hiện hành (checkout v7,
+  setup-node v7, upload-artifact v7), cache npm, `timeout-minutes` cho mọi job,
+  `concurrency` để lần đẩy sau không giẫm lần trước, và job Release không còn phải
+  chờ CI bằng vòng lặp 15 phút — nó được CI gọi thẳng (`workflow_run`) khi CI xanh
+  trên `main`. `build-windows.yml` bỏ bước cài Node bằng chocolatey, dùng chung
+  toolchain/cache với release; `screenshots.yml` commit ảnh kèm `[skip ci]` để không
+  kéo theo release; thêm `.github/dependabot.yml` (action hàng tuần, npm/crate hàng
+  tháng). CHƯA chạy.
 - **CHANGELOG**: gộp hai mục `0.0.5` trùng tiêu đề và ghi rõ mốc đánh lại số phiên bản.
 - **Version do một script quản lý**: `apps/desktop/scripts/version.mjs` là nguồn duy nhất
   (`show`/`check`/`set`/`bump`/`patch-build`). CI có job `version` gọi `version:check` nên

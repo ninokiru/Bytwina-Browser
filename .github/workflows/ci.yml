@@ -1,5 +1,8 @@
 name: CI
 
+# Chạy cho mọi lần đẩy mã và mọi pull request. Workflow Release chờ đúng workflow
+# này chạy xong và xanh trên main rồi mới build bản phát hành, nên ở đây không
+# cần logic phát hành gì.
 on:
   push:
   pull_request:
@@ -8,19 +11,31 @@ on:
 permissions:
   contents: read
 
+# PR mới đè PR cũ cùng nhánh (đỡ tốn runner, kết quả cũ không còn nghĩa lý).
+# Đẩy lên nhánh thì không huỷ: bản đang chạy trên main là cái Release sẽ dùng.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: "22"
+  CARGO_TERM_COLOR: always
+
 jobs:
   # A3: chặn version lệch giữa các manifest. Lệch thì bộ cài mang số khác
   # với số hiện trên UI — rất khó phát hiện sau khi phát hành.
   version:
+    name: Version đồng bộ
     runs-on: windows-2025
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: apps/desktop
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
       - name: Kiểm tra version đồng bộ
         shell: pwsh
         run: |
@@ -41,15 +56,19 @@ jobs:
           exit $code
 
   frontend:
+    name: Giao diện
     runs-on: windows-2025
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/desktop
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
       - name: Install dependencies
         shell: pwsh
         run: |
@@ -83,7 +102,7 @@ jobs:
       - name: Build
         if: always()
         run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: frontend-dist
@@ -91,12 +110,14 @@ jobs:
           if-no-files-found: ignore
 
   rust:
+    name: Rust
     runs-on: windows-2025
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: apps/desktop/src-tauri
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy

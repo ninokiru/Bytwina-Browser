@@ -1,44 +1,76 @@
 name: Build Windows
 
+# Build tay bộ cài để thử trên máy (không tạo release). Bản phát hành thật do
+# release.yml làm, tự động sau khi CI xanh trên main.
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "Nhánh/tag/commit cần build (để trống = nhánh đang chọn)"
+        required: false
+        type: string
 
 permissions:
   contents: read
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  RUST_TARGET: x86_64-pc-windows-msvc
+  CARGO_TERM_COLOR: always
+
 jobs:
   build:
+    name: Bộ cài Windows x64
     runs-on: windows-2025
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      # windows-2025 runner không sẵn Node trong PATH (báo cáo CI M0) → cài tường minh.
-      - name: Install Node.js 22
-        shell: pwsh
-        run: |
-          choco install nodejs --version=22.12.0 -y
-          echo "C:\Program Files\nodejs" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          node --version
-          npm --version
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      # windows-2025 không có sẵn Node trong PATH; setup-node vừa cài vừa cache npm.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri -> target
+      - name: Kiểm tra version đồng bộ
+        shell: pwsh
+        run: node apps/desktop/scripts/version.mjs check
       - name: Install frontend deps
         working-directory: apps/desktop
+        shell: pwsh
         run: npm install --no-audit --no-fund
       - name: Build installer (NSIS)
         working-directory: apps/desktop
-        run: npx tauri build --bundles nsis --target x86_64-pc-windows-msvc
-      - name: Locate installer
+        shell: pwsh
+        run: npx tauri build --bundles nsis --target $env:RUST_TARGET
+      - name: Collect installer
+        id: installer
         shell: pwsh
         run: |
-          $f = Get-ChildItem -Recurse -Filter *-setup.exe apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis | Select-Object -First 1
+          $f = Get-ChildItem -Recurse -Filter *-setup.exe "apps/desktop/src-tauri/target/$env:RUST_TARGET/release/bundle/nsis" | Select-Object -First 1
           if (-not $f) { throw "NSIS installer not found" }
-          echo "INSTALLER=$($f.FullName)" >> $env:GITHUB_ENV
-      - uses: actions/upload-artifact@v4
+          $name = $f.Name -replace ' ', '.'
+          $out = Join-Path $f.DirectoryName $name
+          if ($out -ne $f.FullName) { Copy-Item $f.FullName $out -Force }
+          $size = [math]::Round($f.Length / 1MB, 1)
+          "path=$out" >> $env:GITHUB_OUTPUT
+          "name=$name" >> $env:GITHUB_OUTPUT
+          "### $name" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          "- $size MB · `$out" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v7
         with:
           name: bytwina-browser-windows-x64
-          path: ${{ env.INSTALLER }}
+          path: ${{ steps.installer.outputs.path }}
           if-no-files-found: error
+          retention-days: 14

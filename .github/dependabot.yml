@@ -1,0 +1,42 @@
+# Giữ các action và dependency không bị lỗi thời: Dependabot mở PR, CI chạy
+# trên PR đó, và chỉ khi được merge (CI xanh trên main) mới sinh bản phát hành.
+version: 2
+updates:
+  # Action chạy bằng Node của runner: lỗi thời là cảnh báo deprecated, và
+  # cập nhật action là thay đổi ít rủi ro nhất.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: npm
+    directory: /apps/desktop
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  # Crate của Tauri/WebView2 gắn chặt với toolchain, nên chỉ gom minor/patch và
+  # để PR của major cho người xem xét tay.
+  - package-ecosystem: cargo
+    directory: /apps/desktop/src-tauri
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      cargo-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch

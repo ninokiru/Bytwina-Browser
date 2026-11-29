@@ -1,83 +1,229 @@
 name: Release
 
-# Hai cách chạy:
-# 1. Đẩy tag phiên bản (ví dụ v0.0.4) — giữ nguyên cách cũ.
-# 2. Bấm "Run workflow" trên tab Actions, nhập phiên bản (ví dụ v0.0.4).
-# Release chỉ được tạo ở dạng draft sau khi CI xanh trên đúng commit.
+# Phát hành tự động, không cần bấm gì: CI xanh trên main -> build bộ cài -> tạo
+# release. Mỗi bản mang thêm mốc thời gian DDMMYYHHmm (giờ Việt Nam) để hai bản
+# cùng version không đè lên nhau:
+#
+#   v0.0.1-2911260933   bản lớn: version X.Y.Z mới hơn bản đã phát hành gần nhất
+#   v0.0.1-2911260933   bản nhỏ: cùng X.Y.Z, chỉ là build mới (đánh dấu prerelease)
+#
+# Chạy tay ("Run workflow") khi muốn tăng version trước khi phát hành: chọn bump
+# (patch/minor/major) hoặc nhập vX.Y.Z; workflow tự ghi 6 chỗ version, commit lên
+# main rồi build đúng commit đó. Bản chạy tay vẫn phải có CI xanh trên commit
+# (trừ commit tăng version do chính workflow đẩy, vì GitHub không chạy CI cho
+# commit do GITHUB_TOKEN tạo ra).
 on:
-  push:
-    tags:
-      - "v*.*.*"
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       version:
-        description: "Phiên bản phát hành, dạng vX.Y.Z (ví dụ v0.0.4). Tag sẽ được tạo tại nhánh mặc định."
-        required: true
+        description: "Version cụ thể, dạng vX.Y.Z (để trống nếu dùng bump)"
+        required: false
         type: string
+      bump:
+        description: "Hoặc tăng version một bậc"
+        required: false
+        default: none
+        type: choice
+        options:
+          - none
+          - patch
+          - minor
+          - major
+      draft:
+        description: "Giữ bản phát hành ở dạng nháp (chưa công khai)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
-  actions: read
   contents: write
+  actions: read
+
+# Xếp hàng thay vì huỷ: hai lần đẩy liền nhau thì bản sau chờ bản trước xong.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "22"
+  RUST_TARGET: x86_64-pc-windows-msvc
+  CARGO_TERM_COLOR: always
 
 jobs:
   release:
+    name: Build & phát hành
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: windows-2025
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - name: Resolve version
+      - name: Chọn commit cần phát hành
+        id: source
         shell: pwsh
         env:
           EVENT: ${{ github.event_name }}
-          INPUT_VERSION: ${{ inputs.version }}
-          REF_NAME: ${{ github.ref_name }}
+          DISPATCH_SHA: ${{ github.sha }}
+          PUSH_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          if ($env:EVENT -eq "workflow_dispatch") { $tag = $env:INPUT_VERSION } else { $tag = $env:REF_NAME }
-          $tag = $tag.Trim()
-          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw "Phiên bản không hợp lệ: '$tag' (cần dạng vX.Y.Z)" }
-          echo "TAG=$tag" >> $env:GITHUB_ENV
-          echo "Phát hành $tag"
-      - name: Require green CI for this commit
+          $sha = if ($env:EVENT -eq "workflow_dispatch") { $env:DISPATCH_SHA } else { $env:PUSH_SHA }
+          if (-not $sha) { throw "Không xác định được commit cần phát hành." }
+          "sha=$sha" >> $env:GITHUB_OUTPUT
+          Write-Output "Phát hành commit $sha"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          # Lấy đủ tag cũ để đối chiếu bản lớn/bản nhỏ và giữ nguyên lịch sử commit.
+          fetch-depth: 0
+
+      # Node phải có trước bước tăng version: runner windows-2025 không có sẵn
+      # node trong PATH (xem ghi chú cũ của build-windows.yml).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+          key: ${{ env.RUST_TARGET }}-release
+
+      - name: Tăng version trước khi phát hành (chỉ khi chạy tay)
+        if: github.event_name == 'workflow_dispatch' && (inputs.version != '' || inputs.bump != 'none')
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_BUMP: ${{ inputs.bump }}
+        run: |
+          $wanted = "$env:INPUT_VERSION".Trim()
+          if ($wanted) {
+            if ($wanted -notmatch '^v?\d+\.\d+\.\d+$') { throw "Version không hợp lệ: '$wanted' (cần dạng vX.Y.Z)." }
+            $wanted = $wanted -replace '^v', ''
+            node apps/desktop/scripts/version.mjs set $wanted
+          } else {
+            node apps/desktop/scripts/version.mjs bump $env:INPUT_BUMP
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Không ghi được version mới." }
+          node apps/desktop/scripts/version.mjs check
+          if ($LASTEXITCODE -ne 0) { throw "Version vẫn lệch sau khi ghi." }
+
+          $manifest = "apps/desktop/src-tauri/Cargo.toml"
+          $new = (Select-String -Path $manifest -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/desktop/src-tauri/Cargo.toml apps/desktop/src-tauri/Cargo.lock apps/desktop/src-tauri/tauri.conf.json apps/desktop/package.json apps/desktop/package-lock.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) {
+            Write-Output "Các tệp đã ở version v$new, không cần commit."
+          } else {
+            git commit -m "chore(release): v$new"
+            git push origin HEAD:main
+            # GitHub không chạy CI cho commit do GITHUB_TOKEN đẩy lên, nên bước
+            # kiểm tra CI bên dưới phải nhảy qua cho trường hợp này.
+            "BUMPED=1" >> $env:GITHUB_ENV
+            Write-Output "Đã ghi v$new lên main."
+          }
+
+      - name: Xác định commit thật sự được build
+        shell: pwsh
+        run: |
+          $sha = (git rev-parse HEAD).Trim()
+          "SHA=$sha" >> $env:GITHUB_ENV
+          Write-Output "Commit: $sha"
+
+      - name: CI phải xanh trên commit này
+        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $deadline = (Get-Date).AddMinutes(15)
-          do {
-            $runs = gh run list --workflow ci.yml --commit $env:GITHUB_SHA --json status,conclusion,databaseId --limit 10 | ConvertFrom-Json
-            if ($LASTEXITCODE -ne 0) { throw "Không truy vấn được CI cho commit $env:GITHUB_SHA" }
-            $run = $runs | Select-Object -First 1
-            if ($run -and $run.status -eq "completed") {
-              if ($run.conclusion -ne "success") { throw "CI run $($run.databaseId) kết thúc: $($run.conclusion)" }
-              Write-Output "CI xanh trên commit $env:GITHUB_SHA (run $($run.databaseId))"
+          # Commit do chính workflow vừa đẩy lên (tăng version) không có CI: GitHub
+          # không chạy workflow cho commit tạo bằng GITHUB_TOKEN. Nên chỉ chờ CI khi
+          # commit đã có sẵn từ trước.
+          if ($env:BUMPED -eq "1") {
+            Write-Output "Bỏ qua: commit tăng version do workflow tự đẩy."
+            exit 0
+          }
+          $deadline = (Get-Date).AddMinutes(20)
+          while ($true) {
+            $runs = @(gh run list --workflow ci.yml --commit $env:SHA --limit 10 --json status,conclusion,databaseId | ConvertFrom-Json)
+            if ($LASTEXITCODE -ne 0) { throw "Không truy vấn được CI cho commit $env:SHA" }
+            $done = $runs | Where-Object { $_.status -eq "completed" } | Select-Object -First 1
+            if ($done) {
+              if ($done.conclusion -ne "success") { throw "CI run $($done.databaseId) kết thúc: $($done.conclusion)" }
+              Write-Output "CI xanh trên $env:SHA (run $($done.databaseId))"
               break
             }
-            if ((Get-Date) -ge $deadline) { throw "Không có CI xanh hoàn tất cho commit $env:GITHUB_SHA trong 15 phút" }
-            Start-Sleep -Seconds 15
-          } while ($true)
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-msvc
-      - name: Set release version
+            if ((Get-Date) -ge $deadline) { throw "Chưa có CI xanh cho $env:SHA sau 20 phút." }
+            Start-Sleep -Seconds 20
+          }
+
+      - name: Chốt version, loại bản và tag
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # Nguồn sự thật duy nhất: apps/desktop/scripts/version.mjs.
-          # Script tự bỏ tiền tố "v" và ghi đồng bộ cả 6 chỗ khai báo version.
-          node apps/desktop/scripts/version.mjs set $env:TAG
-      - name: Verify version sync
+          $manifest = "apps/desktop/src-tauri/Cargo.toml"
+          $match = Select-String -Path $manifest -Pattern '^version = "(.+)"' | Select-Object -First 1
+          if (-not $match) { throw "Không đọc được version từ $manifest" }
+          $base = $match.Matches[0].Groups[1].Value
+          if ($base -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Version '$base' không phải X.Y.Z nên không phát hành (bản vá nội bộ). Chạy npm run version:set -- X.Y.Z rồi phát hành lại."
+          }
+
+          # Bản lớn = version cao hơn mọi bản đã phát hành; cùng version = bản nhỏ.
+          $rawTags = @()
+          try { $rawTags = @(gh release list --limit 100 --json tagName --jq '.[].tagName') } catch { $rawTags = @() }
+          $released = @($rawTags |
+            Where-Object { $_ -match '^v\d+\.\d+\.\d+-\d{10}$' } |
+            ForEach-Object { ($_ -replace '^v', '') -replace '-.*$', '' } |
+            Sort-Object -Unique)
+          $newest = $null
+          foreach ($r in $released) {
+            $candidate = [version]$r
+            if (-not $newest -or $candidate -gt $newest) { $newest = $candidate }
+          }
+          $current = [version]$base
+          $kind = if (-not $newest -or $current -gt $newest) { "big" } else { "small" }
+          $kindLabel = if ($kind -eq "big") { "Bản lớn" } else { "Bản nhỏ" }
+
+          # Mốc thời gian theo giờ Việt Nam: DDMMYYHHmm (29/11/2026 09:33 -> 2911260933).
+          $tz = [System.TimeZoneInfo]::FindSystemTimeZoneById("SE Asia Standard Time")
+          $stamp = [System.TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tz).ToString("ddMMyyHHmm")
+          $tag = "v$base-$stamp"
+          # Hiếm: hai lần chạy trong cùng một phút. Chờ sang phút sau để tag không trùng.
+          for ($i = 0; $i -lt 3; $i += 1) {
+            gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" 2>$null | Out-Null
+            if ($LASTEXITCODE -ne 0) { break }
+            Write-Output "Tag $tag đã tồn tại, chờ phút tiếp theo."
+            Start-Sleep -Seconds 20
+            $stamp = [System.TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tz).ToString("ddMMyyHHmm")
+            $tag = "v$base-$stamp"
+          }
+
+          "TAG=$tag" >> $env:GITHUB_ENV
+          "VERSION=$base" >> $env:GITHUB_ENV
+          "KIND=$kind" >> $env:GITHUB_ENV
+          "KIND_LABEL=$kindLabel" >> $env:GITHUB_ENV
+          "STAMP=$stamp" >> $env:GITHUB_ENV
+          "TITLE=$kindLabel v$base · $stamp" >> $env:GITHUB_ENV
+          Write-Output "$kindLabel v$base · $stamp -> $tag"
+
+      - name: Kiểm tra version đồng bộ
         shell: pwsh
-        run: |
-          node apps/desktop/scripts/version.mjs check
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: apps/desktop/src-tauri -> target
-      - name: Install frontend deps
-        working-directory: apps/desktop
-        shell: pwsh
-        run: |
-          npm install --no-audit --no-fund
+        run: node apps/desktop/scripts/version.mjs check
+
       # M14: bản cài tự cập nhật được khi có khoá ký. Khoá công khai là dữ liệu
       # không bí mật, nhưng chèn từ secret để repo không bị khoá cứng vào một
       # máy: đổi máy ký chỉ cần đổi secret. Không có secret thì build thường,
@@ -96,21 +242,35 @@ jobs:
             # Chỉ khi có khoá ký mới sinh .sig; tauri-cli coi có pubkey mà thiếu privkey là lỗi.
             $json.bundle.createUpdaterArtifacts = $true
             $json | ConvertTo-Json -Depth 20 | Set-Content $conf -Encoding utf8
-            Add-Content $env:GITHUB_ENV "TAURI_SIGNING_PRIVATE_KEY=$env:PRIVKEY"
+            # Giá trị nhiều dòng phải dùng cú pháp heredoc của GITHUB_ENV, nếu không
+            # dòng thứ hai trở thành biến môi trường rác.
+            Add-Content $env:GITHUB_ENV "TAURI_SIGNING_PRIVATE_KEY<<__BYTWINA_KEY__"
+            Add-Content $env:GITHUB_ENV $env:PRIVKEY
+            Add-Content $env:GITHUB_ENV "__BYTWINA_KEY__"
             Add-Content $env:GITHUB_ENV "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$env:PRIVKEY_PASSWORD"
-            echo "UPDATER_SIGNED=1" >> $env:GITHUB_ENV
+            "UPDATER_SIGNED=1" >> $env:GITHUB_ENV
           } else {
             # Không có khoá: tắt sinh artifact cập nhật (xem CI run 44739064539, lỗi "public key found but no private key").
-            echo "::warning::Thiếu TAURI_UPDATER_PUBKEY/TAURI_SIGNING_PRIVATE_KEY: bản này sẽ không ký, người dùng không tự cập nhật được."
-            echo "UPDATER_SIGNED=0" >> $env:GITHUB_ENV
+            Write-Output "::warning::Thiếu TAURI_UPDATER_PUBKEY/TAURI_SIGNING_PRIVATE_KEY: bản này không ký, người dùng không tự cập nhật được."
+            "UPDATER_SIGNED=0" >> $env:GITHUB_ENV
           }
+
+      - name: Install frontend deps
+        working-directory: apps/desktop
+        shell: pwsh
+        run: |
+          npm install --no-audit --no-fund
+
       - name: Build installer (NSIS)
         working-directory: apps/desktop
-        run: npx tauri build --bundles nsis --target x86_64-pc-windows-msvc
+        shell: pwsh
+        run: |
+          npx tauri build --bundles nsis --target $env:RUST_TARGET
+
       - name: Checksums and updater manifest
         shell: pwsh
         run: |
-          $root = "apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis"
+          $root = "apps/desktop/src-tauri/target/$env:RUST_TARGET/release/bundle/nsis"
           $f = Get-ChildItem -Recurse -Filter *-setup.exe $root | Select-Object -First 1
           if (-not $f) { throw "NSIS installer not found" }
           # gh thay dấu cách bằng dấu chấm khi đặt tên asset. Đặt tên lại ngay ở đây
@@ -120,8 +280,11 @@ jobs:
           if ($asset -ne $f.FullName) { Copy-Item $f.FullName $asset -Force }
           $hash = (Get-FileHash -Algorithm SHA256 $asset).Hash.ToLower()
           "$hash  $name" | Out-File -Encoding ascii SHA256SUMS.txt
-          echo "INSTALLER=$asset" >> $env:GITHUB_ENV
-          echo "ASSET_NAME=$name" >> $env:GITHUB_ENV
+          $sizeMb = [math]::Round($asset.Length / 1MB, 1)
+          "INSTALLER=$asset" >> $env:GITHUB_ENV
+          "ASSET_NAME=$name" >> $env:GITHUB_ENV
+          "ASSET_SIZE=$sizeMb MB" >> $env:GITHUB_ENV
+          Write-Output "Bộ cài: $name ($sizeMb MB)"
 
           # latest.json = chỗ tauri-plugin-updater đọc. Bắt buộc có chữ ký
           # minisign (tệp .sig do tauri build sinh ra khi có khoá).
@@ -129,56 +292,112 @@ jobs:
             $sigFile = "$($f.FullName).sig"
             if (-not (Test-Path $sigFile)) { throw "Thiếu ${sigFile}: bản build không sinh chữ ký cập nhật." }
             $sig = (Get-Content $sigFile -Raw).Trim()
-            $version = $env:TAG.TrimStart("v")
             $manifest = @{
-              version = $version
-              notes = "Bytwina Browser $env:TAG"
+              version = $env:VERSION
+              notes = "Bytwina Browser $env:TITLE"
               pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
               platforms = @{
                 "windows-x86_64" = @{
                   signature = $sig
-                  url = "https://github.com/${{ github.repository }}/releases/download/$env:TAG/$name"
+                  url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/$name"
                 }
               }
             }
             # nén tối thiểu: client chỉ cần JSON hợp lệ
             $manifest | ConvertTo-Json -Depth 10 -Compress | Set-Content latest.json -Encoding utf8
-            Add-Content $env:GITHUB_ENV "UPLOAD_UPDATER=1"
+            "UPLOAD_UPDATER=1" >> $env:GITHUB_ENV
           } else {
-            Add-Content $env:GITHUB_ENV "UPLOAD_UPDATER=0"
+            "UPLOAD_UPDATER=0" >> $env:GITHUB_ENV
           }
-      - name: Create release
+
+      - name: Soạn ghi chú phát hành
+        shell: pwsh
+        run: |
+          $lines = @(
+            "**$env:KIND_LABEL v$env:VERSION · $env:STAMP**",
+            "",
+            "- Commit: ``$($env:SHA.Substring(0, 7))``",
+            "- Bộ cài: ``$env:ASSET_NAME`` ($env:ASSET_SIZE, Windows x64, NSIS)",
+            "- Kiểm tra tệp: ``SHA256SUMS.txt``",
+            ""
+          )
+          if ($env:KIND -eq "small") {
+            $lines += "> Bản nhỏ: cùng version $env:VERSION với bản lớn gần nhất, chỉ là build mới."
+            $lines += ""
+          }
+          $notes = ""
+          $changelog = "docs/CHANGELOG.md"
+          if (Test-Path $changelog) {
+            $content = Get-Content $changelog -Raw -Encoding utf8
+            $pattern = "(?s)## " + [regex]::Escape($env:VERSION) + "\b.*?(?=^## |\Z)"
+            if ($content -match $pattern) { $notes = $matches[0].Trim() }
+          }
+          if ($notes) { $lines += $notes } else { $lines += "Xem lịch sử commit để biết thay đổi." }
+          $lines | Out-File -FilePath release_notes.md -Encoding utf8
+          Write-Output "Ghi chú: $($lines.Count) dòng"
+
+      - name: Tạo release nháp và tải tệp lên
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $files = @($env:INSTALLER, "SHA256SUMS.txt")
           if ($env:UPLOAD_UPDATER -eq "1") { $files += "latest.json" }
-          $notesFile = "docs/CHANGELOG.md"
-          $releaseNotes = ""
-          if (Test-Path $notesFile) {
-            $content = Get-Content $notesFile -Raw -Encoding utf8
-            # Trích xuất phần release notes của phiên bản hiện tại
-            $pattern = "(?s)## " + [regex]::Escape($env:TAG.TrimStart("v")) + ".*?(?=## \d|\Z)"
-            if ($content -match $pattern) {
-              $releaseNotes = $matches[0].Trim()
-            }
-          }
-          if ($releaseNotes) {
-            $releaseNotes | Out-File -FilePath release_notes.txt -Encoding utf8
-            gh release create "$env:TAG" --title "Bytwina Browser $env:TAG" --notes-file release_notes.txt --draft @files
-          } else {
-            gh release create "$env:TAG" --title "Bytwina Browser $env:TAG" --generate-notes --draft @files
-          }
-      - name: Verify assets
+          $flags = @("--draft", "--target", $env:SHA, "--title", $env:TITLE, "--notes-file", "release_notes.md")
+          if ($env:KIND -eq "small") { $flags += "--prerelease" }
+          gh release create "$env:TAG" @flags @files
+          if ($LASTEXITCODE -ne 0) { throw "gh release create thất bại cho $env:TAG" }
+
+      - name: Kiểm tra tệp đã tải lên
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$env:TAG" --json assets --jq '.assets[].name'
+          $view = gh release view "$env:TAG" --json assets,isDraft,isPrerelease | ConvertFrom-Json
+          $names = @($view.assets | ForEach-Object { $_.name })
+          Write-Output ("Tệp: " + ($names -join ", "))
+          foreach ($needed in @($env:ASSET_NAME, "SHA256SUMS.txt")) {
+            if ($names -notcontains $needed) { throw "Thiếu tệp $needed trong release $env:TAG" }
+          }
           if ($env:UPLOAD_UPDATER -eq "1") {
+            if ($names -notcontains "latest.json") { throw "Thiếu latest.json" }
             gh release download "$env:TAG" --pattern latest.json --dir verify
             $j = Get-Content verify/latest.json -Raw | ConvertFrom-Json
-            if ($j.version -ne $env:TAG.TrimStart("v")) { throw "latest.json sai phiên bản: $($j.version)" }
+            if ($j.version -ne $env:VERSION) { throw "latest.json sai phiên bản: $($j.version)" }
             Write-Output "latest.json OK: $($j.version), $($j.platforms.'windows-x86_64'.url)"
           }
+
+      - name: Công bố release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Chạy tự động thì inputs rỗng -> công bố ngay. Chạy tay có thể chọn giữ nháp.
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          if ($env:DRAFT -eq "true") {
+            Write-Output "Giữ ở dạng nháp theo yêu cầu."
+            exit 0
+          }
+          # GitHub tự đánh dấu "latest" cho bản công khai mới nhất và không phải
+          # prerelease, nên bản nhỏ (prerelease) không lấy mất chỗ của bản lớn.
+          gh release edit "$env:TAG" --draft=false
+          if ($LASTEXITCODE -ne 0) { throw "Không công bố được $env:TAG" }
+
+      - name: Tóm tắt
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not $env:TAG) { Write-Output "Chưa có tag (bước trước đã dừng)."; exit 0 }
+          $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/tag/$env:TAG"
+          $lines = @(
+            "## $env:KIND_LABEL v$env:VERSION · $env:STAMP",
+            "",
+            "| Mục | Giá trị |",
+            "| --- | --- |",
+            "| Tag | [$env:TAG]($url) |",
+            "| Commit | ``$env:SHA`` |",
+            "| Bộ cài | ``$env:ASSET_NAME`` ($env:ASSET_SIZE) |",
+            "| Ký cập nhật | $(if ($env:UPDATER_SIGNED -eq '1') { 'có' } else { 'không (thiếu secret)' }) |",
+            "| SHA256 | ``$((Get-Content SHA256SUMS.txt -Raw).Trim().Split(' ')[0])`` |"
+          )
+          $lines | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
