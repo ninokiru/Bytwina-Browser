@@ -361,12 +361,21 @@ jobs:
             $lines += "> Bản nhỏ: cùng version $env:VERSION với bản lớn gần nhất, chỉ là build mới."
             $lines += ""
           }
+          # Ghi chú lấy đúng mục của version trong CHANGELOG để release và changelog
+          # luôn khớp nhau (dạng "## 0.0.5 — 2026-11-21 (so với 0.0.4)"). Chưa kịp thêm
+          # mục cho version mới thì lấy phần "## Chưa phát hành".
           $notes = ""
           $changelog = "docs/CHANGELOG.md"
           if (Test-Path $changelog) {
             $content = Get-Content $changelog -Raw -Encoding utf8
-            $pattern = "(?s)## " + [regex]::Escape($env:VERSION) + "\b.*?(?=^## |\Z)"
-            if ($content -match $pattern) { $notes = $matches[0].Trim() }
+            # `(?ms)` để ^ khớp đầu mỗi dòng: thiếu m, biểu thức nuốt hết phần còn lại
+            # của tệp và ghi chú lẫn sang các version khác.
+            $pattern = "(?ms)^## " + [regex]::Escape($env:VERSION) + "\b.*?(?=^## |\Z)"
+            if ($content -match $pattern) {
+              $notes = $matches[0].Trim()
+            } elseif ($content -match "(?ms)^## Chưa phát hành\b.*?(?=^## |\Z)") {
+              $notes = ($matches[0] -replace "(?m)^## Chưa phát hành[^\r\n]*\r?\n", "").Trim()
+            }
           }
           if ($notes) { $lines += $notes } else { $lines += "Xem lịch sử commit để biết thay đổi." }
           $lines | Out-File -FilePath release_notes.md -Encoding utf8
