@@ -773,6 +773,7 @@ export default function App() {
     qrUrl ||
     colorPicker ||
     findOpen ||
+    tools ||
     readerOpen ||
     httpAsk != null ||
     startupUpdateVisible;

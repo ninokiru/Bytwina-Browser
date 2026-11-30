@@ -83,6 +83,9 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 - **Menu ⋮ bị đẩy phím tắt ra ngoài bảng**: `.menu-list` là grid với track `auto` nên
   hàng dài lấy min-content và rộng hơn bảng; nay dùng `minmax(0, 1fr)`, bảng 360px và
   nhãn "Chế độ riêng tư" gọn lại (tooltip thanh công cụ giữ nguyên câu dài).
+- **Bảng Tiện ích bị cắt ở đáy**: bảng nằm trong webview thanh công cụ cao 96px và
+  không được tính vào điều kiện `panel_open`, nên chỉ thấy một dải cao 96px; nay đã thêm
+  vào lớp phủ để webview nới phủ cửa sổ như các bảng khác.
 - **Tab dọc**: thanh dấu trang nằm sau navbar trong cột 260px nên luôn bị cắt ở đáy cửa
   sổ; nay ẩn hẳn ở bố cục dọc thay vì để dải trống. Thẻ tải xuống cũng neo hai bên trong
   cột thay vì góc phải 16px (trước bị cắt mất nửa thẻ).
