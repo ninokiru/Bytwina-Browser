@@ -33,13 +33,13 @@
 |---|---|
 | ![Menu ⋮](docs/screenshots/menu.png) | ![Cài đặt](docs/screenshots/settings.png) |
 
-| 5. Kho mật khẩu | 6. Giao diện tối |
+| 5. Khay chặn quảng cáo | 6. Giao diện tối |
 |---|---|
-| ![Kho mật khẩu](docs/screenshots/passwords.png) | ![Giao diện tối](docs/screenshots/dark-mode.png) |
+| ![Khay chặn quảng cáo](docs/screenshots/adblock.png) | ![Giao diện tối](docs/screenshots/dark-mode.png) |
 
-| 7. Tab dọc | 8. Xem tệp cục bộ |
-|---|---|
-| ![Tab dọc](docs/screenshots/vertical-tabs.png) | ![Xem tệp cục bộ](docs/screenshots/file-viewer.png) |
+| 7. Tab dọc |
+|---|
+| ![Tab dọc](docs/screenshots/vertical-tabs.png) |
 
 Ảnh do workflow `screenshots.yml` chụp tự động từ `preview.html` bằng đúng React/CSS của ứng dụng (xem [scripts/capture-screens.mjs](scripts/capture-screens.mjs)) — không phải mockup.
 

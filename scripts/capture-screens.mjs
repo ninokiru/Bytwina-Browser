@@ -32,7 +32,8 @@ const shots = [
   { name: "vertical-tabs", query: "onboarded=1&vertical=1&theme=light" },
   { name: "menu", query: "onboarded=1&panel=menu&theme=light" },
   { name: "settings", query: "onboarded=1&panel=settings&theme=light" },
-  { name: "passwords", query: "onboarded=1&vault=1&panel=passwords&theme=light" },
+  // Kho mật khẩu không có bảng riêng (PanelKind không có "passwords"); mục mật
+  // khẩu nằm trong Cài đặt nên ảnh cũ chỉ là ảnh menu ⋮ trùng lặp.
   { name: "adblock", query: "onboarded=1&panel=shield&theme=light" },
 ];
 
