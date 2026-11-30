@@ -77,6 +77,14 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 - **Thẻ tải xuống dùng biểu tượng SVG** thay emoji 📄📁 ✓✕ (nét 1.7 như thanh công cụ);
   tải lỗi nay đổi màu đỏ thật — quy tắc cũ dựa vào `::contains()`, thứ CSS không có.
 - **Chế độ đọc**: ba nút nền/chữ và nút đóng thay emoji ☕☀🌙✕ bằng icon SVG.
+- **Chế độ đọc: ba nút nền kem/sáng/tối chưa bao giờ có tác dụng** — chủ đề được gắn
+  vào `.rv-body` bằng effect khi khung còn ở trạng thái "đang trích xuất" (chưa có phần
+  tử), nên attribute không bao giờ được đặt; nay truyền thẳng qua `data-theme`.
+- **Menu ⋮ bị đẩy phím tắt ra ngoài bảng**: `.menu-list` là grid với track `auto` nên
+  hàng dài lấy min-content và rộng hơn bảng; nay dùng `minmax(0, 1fr)`, bảng 360px và
+  nhãn "Chế độ riêng tư" gọn lại (tooltip thanh công cụ giữ nguyên câu dài).
+- **Tab dọc**: thanh dấu trang nằm sau navbar trong cột 260px nên luôn bị cắt ở đáy cửa
+  sổ; nay ẩn hẳn ở bố cục dọc thay vì để dải trống.
 - **Tương phản chữ phụ**: `--faint` #6b7480 chỉ đạt 4,29:1 trên nền xám, nay #646d78
   (4,76:1); màu xanh thương hiệu đậm lại #059669 để ổ khoá/HTTPS và dấu ✓ đạt ≥3:1, và
   `.hint.ok` dùng #15803d.

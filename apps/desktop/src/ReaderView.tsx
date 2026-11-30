@@ -109,15 +109,9 @@ export default function ReaderView({ url, title, onClose }: Props) {
     };
   }, [url, en]);
 
-  const applyTheme = () => {
-    if (!containerRef.current) return;
-    containerRef.current.dataset.theme = theme;
-  };
-
-  useEffect(() => {
-    applyTheme();
-  }, [theme]);
-
+  // Chủ đề gắn thẳng vào attribute: lúc mới mở, khung đang ở trạng thái
+  // "đang trích xuất" (chưa có .rv-body mang ref) nên effect theo [theme] chạy
+  // hụt và nền kem/tối không bao giờ được áp — trước đây ba nút chủ đề vô tác dụng.
   const changeFontSize = (delta: number) => {
     setFontSize((v) => Math.min(32, Math.max(14, v + delta)));
   };
@@ -220,7 +214,7 @@ export default function ReaderView({ url, title, onClose }: Props) {
             </button>
           </div>
         </header>
-        <div className="rv-body" ref={containerRef}>
+        <div className="rv-body" ref={containerRef} data-theme={theme}>
           <div
             className="rv-content"
             dangerouslySetInnerHTML={{ __html: html }}

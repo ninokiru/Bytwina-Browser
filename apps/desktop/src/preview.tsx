@@ -484,6 +484,28 @@ if (panel && KEY_PANELS[panel]) {
     }
     if (++tries > 40) clearInterval(timer);
   }, 100);
+
+  // Ảnh tài liệu của Bảng tiện ích: điền sẵn một câu rồi bấm "Mã hoá" để khung
+  // kết quả có nội dung thật thay vì trống.
+  if (panel === "tools") {
+    let n = 0;
+    const fill = setInterval(() => {
+      const area = document.querySelector<HTMLTextAreaElement>(".tp-area");
+      const btn = document.querySelector<HTMLButtonElement>(".tp-btn.primary");
+      if (area && btn) {
+        clearInterval(fill);
+        const setter = Object.getOwnPropertyDescriptor(
+          HTMLTextAreaElement.prototype,
+          "value",
+        )?.set;
+        setter?.call(area, "Bytwina — trình duyệt Việt");
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+        window.setTimeout(() => btn.click(), 150);
+      } else if (++n > 40) {
+        clearInterval(fill);
+      }
+    }, 150);
+  }
 } else if (panel) {
   // Nút mở bảng mang data-panel; bảng nằm sau menu ⋮ thì mở menu trước.
   // Bảng khiên chặn quảng cáo không phải bảng phụ mà là khay dưới navbar,
