@@ -86,6 +86,10 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   đóng các tab khác.
 - **Tệp log phình rất nhanh**: mức log mặc định là TRACE; nay bản phát hành ghi từ
   Warn trở lên, bản debug ghi từ Debug.
+- **Ghi chú bản nhỏ lặp lại ghi chú bản lớn**: bản nhỏ giữ nguyên version nên bước
+  chọn mục CHANGELOG lấy đúng mục `## 0.0.1` và lặp lại ghi chú của bản lớn, trong khi
+  thay đổi mới nằm ở `## Chưa phát hành`. Nay bản nhỏ lấy phần "Chưa phát hành", bản
+  lớn vẫn lấy mục của version.
 - **Mô tả bản phát hành ghi dung lượng `0 MB`**: bước checksum lấy `.Length` trên chuỗi
   đường dẫn thay vì trên tệp, nên mọi bản đều báo 0 MB. Nay đọc kích thước thật của tệp.
 - **Release đỏ ở bước "Chốt version" dù logic đúng**: GitHub bọc mỗi bước `shell: pwsh`
