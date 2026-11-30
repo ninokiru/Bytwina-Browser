@@ -42,7 +42,13 @@ export default function DownloadOverlay() {
 
   function formatTime(ts: number): string {
     const d = new Date(ts * 1000);
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    // Theo ngôn ngữ của ứng dụng để không lẫn "12:00 AM" giữa giao diện tiếng Việt.
+    const lang = getLang();
+    return d.toLocaleTimeString(lang === "vi" ? "vi-VN" : "en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: lang !== "vi",
+    });
   }
 
   // Poll DB

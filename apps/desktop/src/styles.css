@@ -2555,7 +2555,7 @@ input[type="checkbox"]:checked::after {
 .ntp-clock span {
   font-size: 13px;
   color: var(--muted);
-  text-transform: capitalize;
+  /* Không viết hoa tự động: tiếng Việt là "30 tháng 11", không phải "30 Tháng 11". */
 }
 
 .newtab-greeting {
