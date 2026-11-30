@@ -418,6 +418,13 @@ impl BrowserState {
     pub fn record_loaded(&self, id: u32, url: &str) {
         let mut inner = self.lock();
         if let Some(t) = inner.tabs.iter_mut().find(|t| t.id == id) {
+            // Tab vừa về thẻ mới (about:blank) vẫn có thể nhận sự kiện "tải xong"
+            // muộn của trang cũ — WebView2 bắn lại khi webview bị ẩn để hiện
+            // trang thẻ mới. Ghi đè URL lúc đó sẽ đóng trang thẻ mới ngay sau khi
+            // mở, nên bỏ qua sự kiện của trang khác khi tab đang ở thẻ mới.
+            if t.url == BLANK_URL && url != BLANK_URL {
+                return;
+            }
             t.record_loaded(url);
         }
     }
