@@ -94,6 +94,9 @@ export default function App() {
   const [input, setInput] = useState("");
   const [editing, setEditing] = useState(false);
   const [panel, setPanel] = useState<PanelKind | null>(null);
+  // Bảng nổi đang mở — Rust báo qua browser://panel. Bảng tự vẽ trong webview
+  // riêng của nó; ở đây chỉ giữ để nút trên thanh công cụ sáng đúng bảng.
+  const [soloPanel, setSoloPanel] = useState<PanelKind | null>(null);
   // Đang chạy animation đóng bảng (xem closePanel).
   const [panelLeaving, setPanelLeaving] = useState(false);
   // Hàng đợi lời hỏi quyền: mỗi lời đang chờ giữ một deferral phía WebView2,
@@ -281,7 +284,13 @@ export default function App() {
   // chính bảng ghi chú đang mở (tránh thẻ nổi che trình soạn thảo).
   useEffect(() => {
     const url = active?.url;
-    if (!url || url === "about:blank" || !/^https?:/i.test(url) || panel === "notes") {
+    if (
+      !url ||
+      url === "about:blank" ||
+      !/^https?:/i.test(url) ||
+      panel === "notes" ||
+      soloPanel === "notes"
+    ) {
       setPageNote(null);
       return;
     }
@@ -354,6 +363,16 @@ export default function App() {
       clearTimeout(timer);
     };
   }, [input, editing]);
+
+  // Bảng nổi riêng mở/đóng: Rust báo tên bảng (null = đã đóng).
+  useEffect(() => {
+    const un = listen<{ kind?: string } | null>("browser://panel", (e) =>
+      setSoloPanel(e.payload?.kind ? (e.payload.kind as PanelKind) : null),
+    );
+    return () => {
+      un.then((f) => f());
+    };
+  }, []);
 
   useEffect(() => {
     const un = listen<BrowserStatePayload>("browser://state", (e) => setState(e.payload));
@@ -886,6 +905,12 @@ export default function App() {
   };
 
   const toggle = (kind: PanelKind) => {
+    // Bảng nổi riêng: Rust tự đóng khi bấm lại đúng bảng đang mở.
+    if (kind !== "menu") {
+      if (panel != null) setPanel(null);
+      void cmd("panel_show", { kind }).catch(() => undefined);
+      return;
+    }
     if (panel === kind) closePanel();
     else openPanel(kind);
   };
@@ -921,9 +946,18 @@ export default function App() {
   const openPanel = (kind: PanelKind) => {
     cancelClose();
     setSettingsPage("");
-    // Hàng thu phóng phải đúng số đang chạy: người dùng có thể đổi ở Cài đặt.
-    if (kind === "menu") loadZoom();
-    setPanel(kind);
+    // Menu ⋮ vẫn vẽ trong webview toolbar: nó cần hành động sống của App và
+    // bám vào nút trên thanh công cụ.
+    if (kind === "menu") {
+      // Hàng thu phóng phải đúng số đang chạy: người dùng có thể đổi ở Cài đặt.
+      loadZoom();
+      setPanel(kind);
+      return;
+    }
+    // Bảng danh sách: webview nổi riêng (browser::show_panel) — trang phía sau
+    // vẫn hiện, không bị ẩn hay làm tối như lớp phủ toàn cửa sổ.
+    if (panel != null) setPanel(null);
+    void cmd("panel_show", { kind }).catch(() => undefined);
   };
 
   const newTab = () => {
@@ -1184,7 +1218,7 @@ export default function App() {
         {/* Chrome để rất ít nút trên dải tab; phần còn lại vào menu ⋮. */}
         <div className="tools">
           <button
-            className={`icon-btn${panel === "tabs" ? " active" : ""}`}
+            className={`icon-btn${panel === "tabs" || soloPanel === "tabs" ? " active" : ""}`}
             data-panel="tabs"
             title={t("bar.findTabs")}
             onClick={() => toggle("tabs")}

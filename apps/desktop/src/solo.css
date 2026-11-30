@@ -1,0 +1,21 @@
+/* ---------- Bảng nổi trong webview riêng ---------- */
+
+/* Webview của bảng chỉ rộng bằng khung bảng nên khung này phủ kín nó: thẻ
+   .panel chiếm trọn chỗ, không còn lớp phủ làm tối trang phía sau. */
+html.solo,
+html.solo body,
+html.solo #root {
+  height: 100%;
+  /* Nền thẻ, không phải nền trang: lúc giao diện còn đang nạp thì khung đã
+     đúng màu thay vì loé trắng. */
+  background: var(--surface);
+}
+
+html.solo .panel {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border-radius: var(--radius-lg);
+  animation: none;
+}

@@ -375,10 +375,12 @@ export default function Panel({
         <>
           <label className="search-box">
             <SearchIcon />
+            {/* Bảng mở trong webview riêng: gõ được ngay, không phải bấm vào ô. */}
             <input
               placeholder={t("panel.searchTabs")}
               value={tabQuery}
               onChange={(e) => setTabQuery(e.target.value)}
+              autoFocus
             />
           </label>
           {visibleTabs.length === 0 ? (

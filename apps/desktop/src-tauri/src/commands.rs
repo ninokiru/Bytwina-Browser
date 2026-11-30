@@ -9,6 +9,21 @@ use crate::extensions;
 use crate::fingerprint::FingerprintState;
 use crate::navigation::{self, PopupQueue, NEW_TAB_URL};
 use crate::terms;
+/// Các bảng danh sách mở bằng webview nổi riêng (xem browser::show_panel).
+/// `settings` và `menu` không có ở đây: chúng vẽ trong webview toolbar.
+const PANEL_KINDS: [&str; 10] = [
+    "bookmarks",
+    "history",
+    "downloads",
+    "reading",
+    "tabs",
+    "dictionary",
+    "notes",
+    "sessions",
+    "extensions",
+    "scratch",
+];
+
 /// Lệnh IPC duy nhất toolbar được gọi. Tham số đầu luôn là action string;
 /// mọi lệnh async để tránh deadlock WebView2 trên Windows (ADR-001).
 #[tauri::command]
@@ -22,8 +37,9 @@ pub async fn browser_command(
 ) -> Result<Value, String> {
     // ACL của Tauri CHẶN BỎ lệnh tùy biến khi origin gọi là cục bộ và dự án không
     // sinh app manifest (build.rs gọi tauri_build::build() trần). Vì vậy khả năng
-    // duy nhất đáng tin là nhãn webview gọi tới: chỉ toolbar (ADR-002).
-    if webview.label() != "toolbar" {
+    // duy nhất đáng tin là nhãn webview gọi tới: chỉ các webview nạp giao diện
+    // cục bộ (toolbar, và webview bảng nổi tạo riêng — xem browser::show_panel).
+    if webview.label() != "toolbar" && webview.label() != "panel" {
         return Err("lệnh này chỉ thanh công cụ được gọi".into());
     }
     let arg = |key: &str| -> Result<String, String> {
@@ -54,6 +70,8 @@ pub async fn browser_command(
             // Tab mới phải được kích hoạt ngay — trước đây tạo xong nhưng vẫn
             // đứng ở tab cũ nên bấm ＋/Ctrl+T không thấy gì xảy ra.
             state.activate(id)?;
+            // Mở tab là rời bảng nổi: đóng bảng để nó không treo lại trên trang mới.
+            browser::hide_panel(&app);
             browser::focus_tab(&app, &state, id);
             browser::emit_state(&app, &state);
             Ok(serde_json::json!({ "tabId": id }))
@@ -78,6 +96,7 @@ pub async fn browser_command(
         "activate_tab" => {
             let id = arg("id")?.parse::<u32>().map_err(|_| "id không hợp lệ")?;
             state.activate(id)?;
+            browser::hide_panel(&app);
             browser::focus_tab(&app, &state, id);
             browser::emit_state(&app, &state);
             Ok(Value::Null)
@@ -88,6 +107,7 @@ pub async fn browser_command(
             let closed = state.take_closed().ok_or("không có tab nào để mở lại")?;
             let id = state.add_restored_tab(closed.url, closed.title, false, None);
             state.activate(id)?;
+            browser::hide_panel(&app);
             browser::focus_tab(&app, &state, id);
             browser::emit_state(&app, &state);
             Ok(serde_json::json!({ "tabId": id }))
@@ -106,6 +126,8 @@ pub async fn browser_command(
                 None => state.add_restored_tab(url, "Cài đặt".to_string(), false, None),
             };
             state.activate(id)?;
+            // Trang Cài đặt phủ toàn cửa sổ nên bảng nổi phải đóng trước.
+            browser::hide_panel(&app);
             browser::focus_tab(&app, &state, id);
             browser::emit_state(&app, &state);
             Ok(Value::Null)
@@ -1022,9 +1044,23 @@ pub async fn browser_command(
             window.set_fullscreen(!on).map_err(|e| e.to_string())?;
             Ok(Value::Null)
         }
-        // Bảng nổi (dấu trang, lịch sử, cài đặt…): nới webview toolbar khi mở.
+        // Lớp phủ vẽ trong toolbar (menu ⋮, Cài đặt, bảng phím tắt…): nới webview
+        // toolbar khi mở. Bảng danh sách đi đường riêng bên dưới.
         "panel_open" => {
             browser::set_panel_open(&app, &state, arg("on")? == "1");
+            Ok(Value::Null)
+        }
+        // Bảng danh sách là webview nổi riêng: trang phía sau vẫn hiện, không ẩn.
+        "panel_show" => {
+            let kind = arg("kind")?;
+            if !PANEL_KINDS.contains(&kind.as_str()) {
+                return Err(format!("không có bảng nào tên: {kind}"));
+            }
+            browser::show_panel(&app, &kind);
+            Ok(Value::Null)
+        }
+        "panel_hide" => {
+            browser::hide_panel(&app);
             Ok(Value::Null)
         }
         // Hàng phụ dưới navbar (thanh dấu trang) cao bao nhiêu px. Toolbar tự

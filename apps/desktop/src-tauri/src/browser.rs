@@ -871,6 +871,11 @@ pub fn ensure_webview(app: &AppHandle, state: &BrowserState, id: u32) {
     let Some(window) = app.get_window("main") else {
         return;
     };
+    // Webview con tạo sau luôn nằm trên webview cũ, nên tab mới trong lúc bảng
+    // nổi đang mở sẽ che mất bảng: mở tab là đã rời bảng, đóng bảng trước.
+    if app.get_webview(PANEL_LABEL).is_some() {
+        hide_panel(app);
+    }
     let (pos, size) = rect_for(app, state, id);
     match window.add_child(builder, pos, size) {
         Ok(wv) => {
@@ -926,6 +931,8 @@ pub fn ensure_webview(app: &AppHandle, state: &BrowserState, id: u32) {
 /// Tải URL vào tab: tạo webview nếu cần, điều hướng sau khi có surface.
 /// Lệnh async — mọi thao tác WebView2 phải chạy ngoài luồng sự kiện chính.
 pub async fn navigate_to(app: &AppHandle, state: &BrowserState, id: u32, url: &str) {
+    // Điều hướng là rời bảng nổi: bảng không được nằm lại trên trang mới.
+    hide_panel(app);
     let parsed = match url::Url::parse(url) {
         Ok(u) => u,
         Err(e) => {
@@ -1345,6 +1352,14 @@ pub fn layout(app: &AppHandle, state: &BrowserState) {
     if let Some(toolbar) = app.get_webview("toolbar") {
         let _ = toolbar.set_size(toolbar_size_for(size.width, size.height));
     }
+    // Bảng nổi bám theo vùng nội dung: đổi cỡ cửa sổ thì giữ nguyên giữa khung.
+    if let (Some(panel), Some((pos, area))) = (
+        app.get_webview(PANEL_LABEL),
+        panel_rect(app, &panel_kind().unwrap_or_default()),
+    ) {
+        let _ = panel.set_position(pos);
+        let _ = panel.set_size(area);
+    }
     for label in state.created_labels() {
         let Some(id) = tab_id_of(&label) else {
             continue;
@@ -1357,10 +1372,124 @@ pub fn layout(app: &AppHandle, state: &BrowserState) {
     }
 }
 
-/// Mở/đóng bảng nổi. Khi mở, webview toolbar phủ toàn cửa sổ (để bảng đủ chỗ)
-/// và các webview nội dung được ẩn — webview con luôn nằm trên toolbar theo thứ
-/// tự tạo, nên nếu không ẩn chúng sẽ che mất bảng.
+/// Nhãn webview của bảng nổi (dấu trang, lịch sử, tìm tab…).
+///
+/// Bảng là một webview RIÊNG, tạo SAU các webview nội dung nên nằm trên trang,
+/// và chỉ rộng bằng khung bảng — trang phía sau vẫn hiện nguyên. Trước đây bảng
+/// được vẽ trong webview toolbar phủ toàn cửa sổ nên phải ẩn hết trang đi.
+const PANEL_LABEL: &str = "panel";
+
+/// Loại bảng nổi đang mở (`None` = không có bảng nào).
+static PANEL_KIND: Mutex<Option<String>> = Mutex::new(None);
+
+/// Bề rộng/chiều cao tối đa của khung bảng nổi (px logic).
+const PANEL_MAX_WIDTH: f64 = 920.0;
+const PANEL_MAX_HEIGHT: f64 = 640.0;
+
+/// Bề rộng mong muốn của từng bảng: danh sách dài rộng hơn bảng tra từ.
+fn panel_width(kind: &str) -> f64 {
+    match kind {
+        "dictionary" => 640.0,
+        "sessions" => 760.0,
+        "notes" | "scratch" => 800.0,
+        _ => PANEL_MAX_WIDTH,
+    }
+}
+
+/// Loại bảng nổi đang mở, nếu có.
+pub fn panel_kind() -> Option<String> {
+    PANEL_KIND.lock().ok().and_then(|k| k.clone())
+}
+
+/// Khung (vị trí, kích thước) của bảng nổi trong vùng nội dung cửa sổ.
+fn panel_rect(app: &AppHandle, kind: &str) -> Option<(LogicalPosition<f64>, LogicalSize<f64>)> {
+    let window = app.get_window("main")?;
+    let scale = window.scale_factor().ok()?;
+    let size = window.inner_size().ok()?.to_logical::<f64>(scale);
+    let (cx, cy, cw, ch) = content_area(size.width, size.height);
+    let w = cw.min(panel_width(kind));
+    let h = ch.min(PANEL_MAX_HEIGHT);
+    Some((
+        LogicalPosition::new(
+            cx + ((cw - w) / 2.0).max(0.0),
+            cy + ((ch - h) / 2.0).max(0.0),
+        ),
+        LogicalSize::new(w, h),
+    ))
+}
+
+/// Đóng webview bảng nổi (không phát sự kiện).
+fn drop_panel(app: &AppHandle) {
+    if let Ok(mut kind) = PANEL_KIND.lock() {
+        *kind = None;
+    }
+    if let Some(wv) = app.get_webview(PANEL_LABEL) {
+        let _ = wv.close();
+    }
+}
+
+/// Đóng bảng nổi nếu đang mở.
+pub fn hide_panel(app: &AppHandle) {
+    let open = panel_kind().is_some();
+    drop_panel(app);
+    if open {
+        // Toolbar tắt đèn nút đang bật (xem browser://panel trong App.tsx).
+        let _ = app.emit_to("toolbar", "browser://panel", serde_json::Value::Null);
+    }
+}
+
+/// Hiện bảng nổi loại `kind`. Đang mở đúng loại đó thì đóng lại — nút trên thanh
+/// công cụ hoạt động như công tắc, giống trước đây.
+pub fn show_panel(app: &AppHandle, kind: &str) {
+    // Kẹp theo webview thật: webview có thể đã bị đóng mà tên bảng còn sót lại.
+    if app.get_webview(PANEL_LABEL).is_some() && panel_kind().as_deref() == Some(kind) {
+        hide_panel(app);
+        return;
+    }
+    drop_panel(app);
+    let Some(window) = app.get_window("main") else {
+        return;
+    };
+    let Some((pos, size)) = panel_rect(app, kind) else {
+        return;
+    };
+    // Loại bảng truyền vào giao diện bằng biến toàn cục của init script: không
+    // đặt lên URL để khỏi phải mã hoá query vào WebviewUrl::App.
+    let script = format!("window.__BYTWINA_SOLO = {};", serde_json::json!(kind));
+    let builder = WebviewBuilder::new(PANEL_LABEL, WebviewUrl::App("index.html".into()))
+        .initialization_script(&script);
+    match window.add_child(builder, pos, size) {
+        Ok(wv) => {
+            if let Ok(mut current) = PANEL_KIND.lock() {
+                *current = Some(kind.to_string());
+            }
+            // Phím tắt mức WebView2 vẫn chạy khi focus nằm trong bảng (Esc do
+            // chính bảng xử lý, xem SoloPanel.tsx).
+            #[cfg(target_os = "windows")]
+            crate::accelerators::webview2::attach(app, &wv);
+            let _ = wv.set_focus();
+            let _ = app.emit_to(
+                "toolbar",
+                "browser://panel",
+                serde_json::json!({ "kind": kind }),
+            );
+        }
+        Err(e) => log::error!("không tạo được bảng nổi {kind}: {e}"),
+    }
+}
+
+/// Mở/đóng lớp phủ vẽ trong webview toolbar (Cài đặt, menu ⋮, bảng phím tắt…).
+/// Khi mở, webview toolbar phủ toàn cửa sổ (để bảng đủ chỗ) và các webview nội
+/// dung được ẩn — webview con luôn nằm trên toolbar theo thứ tự tạo, nên nếu
+/// không ẩn chúng sẽ che mất lớp phủ.
+///
+/// Bảng danh sách (dấu trang, lịch sử, tìm tab…) KHÔNG đi đường này: chúng là
+/// webview nổi riêng, xem show_panel/hide_panel bên dưới.
 pub fn set_panel_open(app: &AppHandle, state: &BrowserState, on: bool) {
+    if on {
+        // Lớp phủ toàn cửa sổ và bảng nổi riêng không cùng tồn tại.
+        hide_panel(app);
+    }
     PANEL_OPEN.store(on, std::sync::atomic::Ordering::SeqCst);
     if on {
         for label in state.created_labels() {
@@ -1872,6 +2001,15 @@ mod tests {
         assert_eq!(sanitize_file_name("a:b*c?.zip"), "a_b_c_.zip");
         assert_eq!(sanitize_file_name("..."), "download");
         assert_eq!(sanitize_file_name(""), "download");
+    }
+
+    #[test]
+    fn panel_width_never_exceeds_the_cap() {
+        assert_eq!(panel_width("tabs"), PANEL_MAX_WIDTH);
+        assert_eq!(panel_width("bookmarks"), PANEL_MAX_WIDTH);
+        assert!(panel_width("dictionary") < PANEL_MAX_WIDTH);
+        // Loại lạ (Rust vẫn là bên chốt danh sách) dùng cỡ mặc định.
+        assert_eq!(panel_width("khong-co-bang-nay"), PANEL_MAX_WIDTH);
     }
 
     #[test]
