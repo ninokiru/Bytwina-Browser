@@ -13,11 +13,17 @@ version vẫn không đè lên nhau: ngày 29/11/2026 09:33 → `v0.0.1-29112609
 
 | Loại | Khi nào | Tiêu đề | Trạng thái |
 |---|---|---|---|
-| **Bản lớn** | version trong mã nguồn cao hơn bản đã phát hành gần nhất | `Bản lớn v0.0.1 · 2911260933` | công khai, là bản "latest" |
-| **Bản nhỏ** | version y hệt bản gần nhất — chỉ là commit mới trên `main` | `Bản nhỏ v0.0.1 · 2911260933` | công khai, đánh dấu **prerelease** |
+| **Bản lớn** | version trong mã nguồn cao hơn bản đã phát hành gần nhất | `v0.0.1 · 2911260933` | công khai, là bản "latest" |
+| **Bản nhỏ** | version y hệt bản gần nhất — chỉ là commit mới trên `main` | `v0.0.1 · 2911260933` | công khai, đánh dấu **prerelease** |
+
+Tiêu đề chỉ có version và mốc thời gian, không ghi "Bản lớn"/"Bản nhỏ"; loại bản
+nằm ở nhãn prerelease và ở dòng ghi chú trong phần mô tả.
 
 Bản nhỏ không lấy mất vị trí "latest" (GitHub chỉ chọn bản công khai mới nhất
 **không** phải prerelease), nên người dùng đang tải bản ổn định vẫn thấy bản lớn.
+
+Bản nhỏ chỉ được tạo khi có thay đổi trong `apps/` kể từ bản phát hành gần nhất;
+đẩy tài liệu hay workflow thì workflow dừng sớm và không sinh bản trùng.
 
 Trình tự trong một lần phát hành:
 

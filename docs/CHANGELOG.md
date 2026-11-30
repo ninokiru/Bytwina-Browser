@@ -8,9 +8,11 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 - **Phát hành tự động sau mỗi lần đẩy lên `main`**: CI xanh là `release.yml` tự build và
   phát hành, không cần tạo tag tay. Tag mang thêm mốc thời gian giờ Việt Nam —
   `v0.0.1-2911260933` (29/11/2026 09:33) — nên nhiều bản cùng version không đè nhau:
-  version cao hơn bản đã phát hành là **bản lớn** (`Bản lớn v0.0.1 · 2911260933`, công
-  khai, là bản "latest"), cùng version là **bản nhỏ** (`Bản nhỏ v0.0.1 · 2911260933`,
-  đánh dấu prerelease để không lấy mất vị trí latest). Release tạo ở dạng nháp, kiểm tra
+  version cao hơn bản đã phát hành là **bản lớn** (`v0.0.1 · 2911260933`, công
+  khai, là bản "latest"), cùng version là **bản nhỏ** (`v0.0.1 · 2911260933`,
+  đánh dấu prerelease để không lấy mất vị trí latest). Tiêu đề chỉ ghi version và mốc
+  thời gian, không ghi "Bản lớn"/"Bản nhỏ"; bản nhỏ chỉ sinh khi `apps/` có thay đổi
+  so với bản gần nhất. Release tạo ở dạng nháp, kiểm tra
   đủ tệp rồi mới công bố. Chạy tay có thể chọn `bump` (patch/minor/major) hoặc nhập số
   cụ thể: workflow tự ghi 6 chỗ version, commit `chore(release): vX.Y.Z` rồi build đúng
   commit đó. Đã chạy thật trên GitHub Actions: bản lớn đầu tiên `v0.0.1-3011260644`
@@ -62,6 +64,8 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   runtime.
 
 ### Sửa
+- **Mô tả bản phát hành ghi dung lượng `0 MB`**: bước checksum lấy `.Length` trên chuỗi
+  đường dẫn thay vì trên tệp, nên mọi bản đều báo 0 MB. Nay đọc kích thước thật của tệp.
 - **Release đỏ ở bước "Chốt version" dù logic đúng**: GitHub bọc mỗi bước `shell: pwsh`
   bằng `exit $LASTEXITCODE`, nên lệnh `gh api .../git/ref/tags/<tag>` trả 1 vì tag chưa
   tồn tại (đúng như mong đợi) lại làm cả bước bị đánh dấu hỏng, kéo theo bước Tóm tắt

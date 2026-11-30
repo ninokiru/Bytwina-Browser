@@ -216,19 +216,40 @@ jobs:
             $tag = "v$base-$stamp"
           }
 
+          # Bản nhỏ chỉ đáng phát hành khi phần app thực sự đổi. Đẩy tài liệu hay
+          # workflow thì bỏ qua, khỏi tốn một lượt build 8 phút và một bản trùng.
+          $skip = $false
+          $lastTag = ""
+          if ($kind -eq "small") {
+            # tag của bản phát hành mới nhất (mọi bản, kể cả prerelease)
+            $lastTag = gh release list --limit 100 --json tagName,createdAt `
+              --jq "sort_by(.createdAt) | last | .tagName"
+            # `git tag --list` im lặng khi tag không có (rev-parse in lỗi ra stderr).
+            if ($lastTag -and (git tag --list $lastTag)) {
+              $changed = @(git diff --name-only "$lastTag..HEAD" -- apps/)
+              if ($changed.Count -eq 0) { $skip = $true }
+            }
+          }
+          if ($skip) {
+            "SKIP=1" >> $env:GITHUB_ENV
+            Write-Output "::notice::Từ $lastTag không có thay đổi nào trong apps/: bỏ qua bản nhỏ."
+            exit 0
+          }
+
           "TAG=$tag" >> $env:GITHUB_ENV
           "VERSION=$base" >> $env:GITHUB_ENV
           "KIND=$kind" >> $env:GITHUB_ENV
           "KIND_LABEL=$kindLabel" >> $env:GITHUB_ENV
           "STAMP=$stamp" >> $env:GITHUB_ENV
-          "TITLE=$kindLabel v$base · $stamp" >> $env:GITHUB_ENV
-          Write-Output "$kindLabel v$base · $stamp -> $tag"
+          "TITLE=v$base · $stamp" >> $env:GITHUB_ENV
+          Write-Output "v$base · $stamp -> $tag ($kindLabel)"
           # `gh api` ở trên trả mã 1 (tag chưa có) và GitHub chạy shell pwsh với
           # `exit $LASTEXITCODE` ở cuối, nên phải đặt lại mã thoát, nếu không bước
           # đúng logic vẫn bị đỏ.
           exit 0
 
       - name: Kiểm tra version đồng bộ
+        if: env.SKIP != '1'
         shell: pwsh
         run: node apps/desktop/scripts/version.mjs check
 
@@ -237,6 +258,7 @@ jobs:
       # máy: đổi máy ký chỉ cần đổi secret. Không có secret thì build thường,
       # tauri.conf.json giữ pubkey rỗng và app bỏ qua bước tự cập nhật.
       - name: Signing key
+        if: env.SKIP != '1'
         shell: pwsh
         env:
           PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
@@ -264,18 +286,21 @@ jobs:
           }
 
       - name: Install frontend deps
+        if: env.SKIP != '1'
         working-directory: apps/desktop
         shell: pwsh
         run: |
           npm install --no-audit --no-fund
 
       - name: Build installer (NSIS)
+        if: env.SKIP != '1'
         working-directory: apps/desktop
         shell: pwsh
         run: |
           npx tauri build --bundles nsis --target $env:RUST_TARGET
 
       - name: Checksums and updater manifest
+        if: env.SKIP != '1'
         shell: pwsh
         run: |
           $root = "apps/desktop/src-tauri/target/$env:RUST_TARGET/release/bundle/nsis"
@@ -288,7 +313,9 @@ jobs:
           if ($asset -ne $f.FullName) { Copy-Item $f.FullName $asset -Force }
           $hash = (Get-FileHash -Algorithm SHA256 $asset).Hash.ToLower()
           "$hash  $name" | Out-File -Encoding ascii SHA256SUMS.txt
-          $sizeMb = [math]::Round($asset.Length / 1MB, 1)
+          # `$asset` là chuỗi đường dẫn: lấy .Length trên nó ra số ký tự, không phải dung
+          # lượng tệp (bản phát hành đầu tiên vì thế ghi "0 MB").
+          $sizeMb = [math]::Round((Get-Item $asset).Length / 1MB, 1)
           "INSTALLER=$asset" >> $env:GITHUB_ENV
           "ASSET_NAME=$name" >> $env:GITHUB_ENV
           "ASSET_SIZE=$sizeMb MB" >> $env:GITHUB_ENV
@@ -319,10 +346,11 @@ jobs:
           }
 
       - name: Soạn ghi chú phát hành
+        if: env.SKIP != '1'
         shell: pwsh
         run: |
           $lines = @(
-            "**$env:KIND_LABEL v$env:VERSION · $env:STAMP**",
+            "**v$env:VERSION · $env:STAMP**",
             "",
             "- Commit: ``$($env:SHA.Substring(0, 7))``",
             "- Bộ cài: ``$env:ASSET_NAME`` ($env:ASSET_SIZE, Windows x64, NSIS)",
@@ -345,6 +373,7 @@ jobs:
           Write-Output "Ghi chú: $($lines.Count) dòng"
 
       - name: Tạo release nháp và tải tệp lên
+        if: env.SKIP != '1'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -357,6 +386,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "gh release create thất bại cho $env:TAG" }
 
       - name: Kiểm tra tệp đã tải lên
+        if: env.SKIP != '1'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -376,6 +406,7 @@ jobs:
           }
 
       - name: Công bố release
+        if: env.SKIP != '1'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -398,6 +429,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Continue"
+          if ($env:SKIP -eq "1") { Write-Output "Bỏ qua: không có thay đổi trong apps/."; exit 0 }
           if (-not $env:TAG) { Write-Output "Chưa có tag (bước trước đã dừng)."; exit 0 }
           $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/tag/$env:TAG"
           # SHA256 chỉ có khi bước Checksums đã chạy; đọc thiếu tệp không được làm đỏ.
@@ -407,12 +439,13 @@ jobs:
           }
           $signed = if ($env:UPDATER_SIGNED -eq "1") { "có" } else { "không (thiếu secret)" }
           $lines = @(
-            "## $env:KIND_LABEL v$env:VERSION · $env:STAMP",
+            "## v$env:VERSION · $env:STAMP",
             "",
             "| Mục | Giá trị |",
             "| --- | --- |",
             "| Tag | [$env:TAG]($url) |",
             "| Commit | ``$env:SHA`` |",
+            "| Loại | $env:KIND_LABEL |",
             "| Bộ cài | ``$env:ASSET_NAME`` ($env:ASSET_SIZE) |",
             "| Ký cập nhật | $signed |",
             "| SHA256 | ``$sha256`` |"
