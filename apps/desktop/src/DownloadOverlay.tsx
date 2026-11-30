@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cmd } from "./tabs";
 import { getLang } from "./i18n";
+import { AlertIcon, CheckIcon, CloseIcon, FileTextIcon, FolderIcon } from "./Icons";
 import "./DownloadOverlay.css";
 
 // Overlay tải xuống: góc dưới phải, hiển thị các tệp vừa tải xong.
@@ -129,8 +130,8 @@ export default function DownloadOverlay() {
           className={`dl-toast${t.exiting ? " exiting" : ""}`}
           onAnimationEnd={() => t.exiting && setToasts((prev) => prev.filter((x) => x.key !== t.key))}
         >
-          <div className="dl-icon">
-            {t.success ? "✓" : "✕"}
+          <div className={`dl-icon${t.success ? "" : " failed"}`}>
+            {t.success ? <CheckIcon /> : <AlertIcon />}
           </div>
           <div className="dl-info">
             <div className="dl-name" title={t.path}>
@@ -144,13 +145,13 @@ export default function DownloadOverlay() {
           </div>
           <div className="dl-actions">
             <button className="dl-btn" onClick={() => void openPath(t.id, false)} title={en ? "Open file" : "Mở tệp"}>
-              📄
+              <FileTextIcon />
             </button>
             <button className="dl-btn" onClick={() => void openPath(t.id, true)} title={en ? "Open folder" : "Mở thư mục"}>
-              📁
+              <FolderIcon />
             </button>
             <button className="dl-btn close" onClick={() => setToasts((prev) => prev.filter((x) => x.key !== t.key))} aria-label={en ? "Dismiss" : "Đóng"}>
-              ✕
+              <CloseIcon />
             </button>
           </div>
         </div>

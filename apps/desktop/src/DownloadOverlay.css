@@ -59,8 +59,20 @@
   font-weight: bold;
 }
 
-.dl-toast:not(:has(.dl-icon:contains("✓"))) .dl-icon {
+/* Tải lỗi: biểu tượng cảnh báo màu đỏ. Trước đây dựa vào :has(:contains("✓"))
+   — CSS không có :contains nên quy tắc này chưa bao giờ chạy. */
+.dl-icon.failed {
   color: var(--danger);
+}
+
+.dl-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dl-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .dl-info {

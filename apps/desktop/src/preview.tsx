@@ -4,6 +4,9 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "./styles.css";
+// main.tsx nạp thêm lớp thiết kế; thiếu nó thì ảnh chụp trong docs (dựng từ
+// preview.html) lệch cỡ chữ so với ứng dụng thật.
+import "./design.css";
 
 // Mock @tauri-apps/api/event cho preview (trình duyệt thường).
 const eventListeners: Map<string, Set<(payload: unknown) => void>> = new Map();

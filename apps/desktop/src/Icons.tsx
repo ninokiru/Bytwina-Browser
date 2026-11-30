@@ -72,6 +72,12 @@ export const FileTextIcon = (p: Props) => (
   </Icon>
 );
 
+export const FolderIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+  </Icon>
+);
+
 export const LayersIcon = (p: Props) => (
   <Icon {...p}>
     <polygon points="12 2 2 7 12 12 22 7 12 2" />

@@ -1430,6 +1430,9 @@ button:disabled {
 .panel-menu {
   width: min(340px, 100%);
   margin-top: 8px;
+  /* Trừ đúng phần margin-top: trước đây 100% + 8px vượt khung nên hàng cuối
+     của menu bị cắt ngang ở đáy cửa sổ. */
+  max-height: calc(100% - 8px);
   border-radius: var(--radius-md);
 }
 
