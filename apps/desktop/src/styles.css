@@ -690,8 +690,10 @@ button:disabled {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
+  /* 7px cho hàng cao ~36px như menu Chrome; 10px trước đây làm menu 13 mục
+     tràn khỏi cửa sổ 800px và phải cuộn. */
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
   text-align: left;
   font-size: 13px;
   color: var(--text);
@@ -1306,12 +1308,14 @@ button:disabled {
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
-  width: 170px;
-  height: 36px;
-  padding: 0 12px;
+  /* Ô đặt tên nhóm tab: để phẳng, chỉ hiện khung khi rê/đang gõ, nhường sự
+     chú ý cho ô địa chỉ (trước đây là một viên xám 170×36 nổi bật hơn cả omnibox). */
+  width: 148px;
+  height: 32px;
+  padding: 0 10px;
   border-radius: var(--radius-full);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: transparent;
+  border: 1px solid transparent;
   color: var(--faint);
   transition: border-color 0.15s ease, background 0.15s ease;
 }
