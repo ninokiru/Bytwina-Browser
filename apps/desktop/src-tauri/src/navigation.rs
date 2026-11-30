@@ -275,6 +275,15 @@ mod tests {
         assert_eq!(to_url("   "), NEW_TAB_URL);
     }
 
+    /// Trang chủ mặc định là thẻ mới: gõ/nút Home đưa "about:blank" phải ra
+    /// thẻ mới, không được biến thành một lượt tìm kiếm DuckDuckGo.
+    #[test]
+    fn about_blank_is_new_tab() {
+        assert_eq!(to_url("about:blank"), NEW_TAB_URL);
+        assert_eq!(to_url("ABOUT:BLANK"), NEW_TAB_URL);
+        assert_eq!(to_url(" about:blank "), NEW_TAB_URL);
+    }
+
     #[test]
     fn page_policy_is_https_first() {
         let u = |s: &str| Url::parse(s).unwrap();

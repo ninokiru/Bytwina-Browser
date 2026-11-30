@@ -129,6 +129,17 @@ pub async fn browser_command(
                 None => {}
             }
             let target = navigation::to_url_with(&input, search_prefix(&app));
+            // Về thẻ mới: chỉ đổi trạng thái, KHÔNG điều hướng webview.
+            // Gọi webview.navigate("about:blank") thì WebView2 vẫn bắn sự kiện tải
+            // của trang cũ khoảng một giây sau, kéo URL về trang cũ và trang thẻ
+            // mới vừa hiện lại biến mất — nút Home trông như không làm gì.
+            if target == NEW_TAB_URL {
+                state.set_requested(id, NEW_TAB_URL);
+                state.set_loading(id, false);
+                state.set_title(id, "Thẻ mới");
+                browser::emit_state(&app, &state);
+                return Ok(Value::Null);
+            }
             browser::navigate_to(&app, &state, id, &target).await;
             browser::emit_state(&app, &state);
             Ok(Value::Null)
