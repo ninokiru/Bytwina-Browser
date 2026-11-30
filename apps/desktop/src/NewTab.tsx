@@ -156,7 +156,7 @@ export default function NewTab({ privateMode, onNavigate, onOpenSettings, layout
       <div className="newtab-inner">
         {privateMode && <span className="newtab-private"><GlassesIcon /> {t("app.private")}</span>}
         <div className="ntp-hero">
-          <div className="newtab-brand"><img src="/brand-mark.png" alt="" /><b>Bytwina</b></div>
+          <div className="newtab-brand"><img src="/app-logo.png" alt="" draggable={false} /><b>Bytwina</b></div>
           <div className="ntp-clock">
             <time dateTime={now.toISOString()}>{time}</time>
             <span>{date}</span>

@@ -1,4 +1,4 @@
-// Bộ biểu tượng SVG dùng chung (nét mảnh 1.8px, kế thừa currentColor).
+// Bộ biểu tượng SVG dùng chung (nét mảnh 1.7px, kế thừa currentColor).
 // Không dùng emoji để giao diện đồng nhất giữa các phiên bản Windows.
 import type { SVGProps } from "react";
 
@@ -12,7 +12,7 @@ function Icon({ children, width = 24, height = 24, ...rest }: Props) {
       height={height}
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.8}
+      strokeWidth={1.7}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -217,11 +217,13 @@ export const BookmarkPlusIcon = (p: Props) => (
   </Icon>
 );
 
+// Ba chấm dọc: dùng nét (stroke) thay vì chấm đặc để cùng độ đậm với các icon
+// còn lại; bán kính 1.45 cho khoảng trống quang học bằng bộ nét 1.7.
 export const MoreIcon = (p: Props) => (
-  <Icon {...p} fill="currentColor" stroke="none">
-    <circle cx="12" cy="5" r="1.7" />
-    <circle cx="12" cy="12" r="1.7" />
-    <circle cx="12" cy="19" r="1.7" />
+  <Icon {...p}>
+    <circle cx="12" cy="5" r="1.45" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="12" r="1.45" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="19" r="1.45" fill="currentColor" stroke="none" />
   </Icon>
 );
 

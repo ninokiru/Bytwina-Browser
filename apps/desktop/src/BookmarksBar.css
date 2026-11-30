@@ -1,4 +1,4 @@
-/* Thanh dấu trang (Bookmarks Bar) — hiện đại, bo góc, màu mềm */
+/* Thanh dấu trang (Bookmarks Bar) — phẳng như Chrome/Edge */
 .bm-bar {
   width: 100%;
   /* Cùng một con số với --bm-bar-h trong styles.css và BOOKMARKS_BAR_H trong
@@ -8,14 +8,14 @@
   background: transparent;
   border-bottom: 1px solid var(--border);
   color: var(--text);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .bm-inner {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 10px;
+  gap: 2px;
+  padding: 0 8px;
   height: 100%;
   overflow-x: auto;
   overflow-y: hidden;
@@ -31,13 +31,21 @@
 }
 
 .bm-empty {
-  padding: 6px 10px;
-  color: var(--faint);
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 16px;
 }
 
 .bm-list {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -49,69 +57,82 @@
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 9px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
+  padding: 0 8px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
   color: var(--text);
-  font-size: 12px;
-  font-weight: 500;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 16px;
   cursor: pointer;
   white-space: nowrap;
   text-decoration: none;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 100ms ease;
+  transition: background-color 0.12s ease;
 }
 .bm-item:hover {
+  background: var(--surface-2);
+  text-decoration: none;
+}
+.bm-item:active {
   background: var(--surface-3);
-  border-color: var(--border-strong);
-  text-decoration: underline;
-  transform: translateY(-1px);
 }
 .bm-item:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
+/* Khung 16px chứa favicon HOẶC chữ cái (không bao giờ hiện cả hai):
+   ảnh phủ tuyệt đối lên chữ cái giống .tab-fav trong styles.css: ảnh có nền
+   đục nên che chữ bên dưới, và :has() ẩn hẳn chữ khi ảnh đã có. */
 .bm-icon {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border-radius: 4px;
+  overflow: hidden;
 }
 
 .bm-favicon {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  object-fit: contain;
-  background: #fff;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
   padding: 1px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: var(--surface);
 }
 
 .bm-letter {
+  position: relative;
+  z-index: 0;
   width: 16px;
   height: 16px;
   display: grid;
   place-items: center;
   background: var(--accent);
   color: var(--accent-text);
-  border-radius: 50%;
+  border-radius: 4px;
   font-size: 10px;
   font-weight: 700;
+  line-height: 1;
   flex-shrink: 0;
+}
+
+.bm-icon:has(.bm-favicon) .bm-letter {
+  display: none;
 }
 
 .bm-label {
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 150px;
-}
-
-@media (max-width: 1000px) {
-  .bm-item {
-    height: 26px;
-    padding: 0 7px;
-  }
-  .bm-label {
-    max-width: 100px;
-  }
+  white-space: nowrap;
+  max-width: 160px;
 }

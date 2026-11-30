@@ -63,7 +63,36 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   vào `settings.httpAllowedOrigins`; trả lời xong là mở lại đúng URL đang chờ. CHƯA kiểm chứng
   runtime.
 
+### Thay đổi
+- **Trang tab mới và thanh dấu trang theo Chrome/Edge**: logo tab mới dùng đúng logo
+  ứng dụng (38px, lấy từ `icon.ico` 256px) thay cho ảnh 30px mờ; thẻ phím tắt phẳng
+  (bỏ viền/nền, chỉ đổi nền khi rê); mỗi mục dấu trang chỉ còn một icon (trước hiện cả
+  favicon lẫn chữ cái), cao 28px, nhãn 12.5px cắt bằng ellipsis; thanh tìm (Ctrl+F)
+  dời xuống góc dưới-phải để không đè lên dải tab; thêm kiểu cho trích dẫn ở layout
+  "Con trỏ" (trước dùng blockquote mặc định của trình duyệt).
+
 ### Sửa
+- **Bấm khiên chặn quảng cáo là cả cửa sổ trắng**: bảng khiên nằm trong danh sách
+  lớp phủ nên mở nó là ẩn webview trang, mà webview thanh công cụ lại đục hoàn toàn
+  (đặt `height: 100vh`), nên dưới navbar chỉ còn nền trắng. Nay bảng khiên mở thành
+  "khay" ngay dưới navbar: chiều cao thẻ được đo từ DOM rồi báo cho Rust qua
+  `toolbar_extra`, trang dịch xuống thay vì biến mất; bấm ra ngoài hoặc Esc để đóng.
+- **Giao diện chữ nhỏ, icon lệch cỡ**: thang chữ gom về Body 14/20 (trước 13px rời
+  rạc), Segoe UI Variable đứng đầu font stack (Inter không được bundle nên trước đây
+  mỗi máy một khác), bỏ các weight 550/650/750 (Segoe giả đậm), nhãn tab 12.5px,
+  huy hiệu khiên 9.5px thay cho 8px.
+- **Icon nét mảnh bị mờ và không đồng đều**: bộ SVG về một độ dày 1.7px, ba chấm ⋮
+  cùng độ đậm với bộ nét, icon thanh công cụ 19px, chip omnibox 28×28/17px.
+- **Nút thanh công cụ trông như hộp**: bỏ viền + nền mặc định, chỉ hiện nền khi rê
+  hoặc đang bật (Chrome/Edge), thêm trạng thái :active.
+- **Mục đang chọn trong Cài đặt gần như vô hình** (chữ trắng trên nền accent nhạt,
+  1.17:1): nay nền nhấn nhạt + chữ nhấn + dải 3px trái, khai báo một chỗ thay vì ba
+  tệp CSS đè nhau.
+- **Viền hover phát sáng xanh khắp nơi**: `--border-strong` đang bằng màu nhấn,
+  nay là xám trung tính; vòng focus dùng màu nhấn đặc (≥3:1) thay cho alpha 0.3.
+- **Chữ phụ quá nhạt** (`--faint` 3.1:1 trên trắng): nâng lên 4.6:1 ở cả hai chủ đề.
+- **Huy hiệu "0" luôn hiện trên khiên**: chỉ hiện khi thật sự có mục bị chặn, giống
+  Chrome.
 - **Lớp phủ cắt ngang thanh địa chỉ** (bảng nổi, Cài đặt, trang tab mới): cả ba đặt
   cứng `top: 60px` trong khi thanh công cụ cao 96px, nên 36px dưới của navbar bị
   phủ mờ và hiện ra như một hàng nút "bóng ma". Nay dùng biến `--toolbar-h`, tự

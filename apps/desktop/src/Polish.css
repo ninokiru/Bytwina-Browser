@@ -28,12 +28,6 @@
 }
 
 /* ---- Cửa sổ Cài đặt ---- */
-.settings-nav-item.active {
-  color: var(--accent);
-  background: var(--accent-soft);
-  font-weight: 600;
-}
-
 .settings-title {
   letter-spacing: -0.02em;
 }
@@ -51,7 +45,7 @@
 .update-welcome-actions .btn.primary {
   color: var(--accent-text);
   background: var(--accent);
-  font-weight: 650;
+  font-weight: 600;
   box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 

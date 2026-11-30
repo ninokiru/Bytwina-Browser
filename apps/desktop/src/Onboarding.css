@@ -48,7 +48,7 @@
 .ob-step-list li { display: flex; align-items: center; gap: 11px; min-height: 36px; padding: 4px 10px; color: var(--faint); border-radius: var(--radius-sm); font-size: 12px; transition: color 0.18s ease, background 0.18s ease; }
 .ob-step-list li > span { display: grid; width: 22px; height: 22px; flex: none; place-items: center; border: 1px solid var(--faint); border-radius: 50%; font-size: 10px; }
 .ob-step-list li .ob-icon { width: 12px; height: 12px; }
-.ob-step-list li.active { color: var(--text); background: var(--accent-soft); font-weight: 650; }
+.ob-step-list li.active { color: var(--text); background: var(--accent-soft); font-weight: 600; }
 .ob-step-list li.active > span { color: #fff; background: var(--accent); border-color: var(--accent); }
 .ob-step-list li.complete { color: var(--brand); }
 .ob-step-list li.complete > span { color: var(--brand); border-color: var(--brand); }
@@ -60,11 +60,11 @@
 .ob-progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--brand)); transition: width 0.35s ease; }
 
 .ob-body { flex: 1; padding: 52px 56px 28px; animation: ob-in 0.24s ease-out; }
-.ob-body h1 { margin: 0 0 10px; font-size: 26px; font-weight: 650; line-height: 1.25; letter-spacing: -0.025em; }
+.ob-body h1 { margin: 0 0 10px; font-size: 26px; font-weight: 600; line-height: 1.25; letter-spacing: -0.025em; }
 .ob-body > p { margin: 0 0 24px; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
 .ob-logo { width: 52px; height: 52px; margin-bottom: 22px; padding: 8px; background: var(--accent-soft); border-radius: var(--radius-md); }
 .ob-muted-line { margin: 16px 0 0 !important; color: var(--faint) !important; font-size: 12px !important; }
-.ob-accent-title { margin: 22px 0 8px !important; color: var(--text) !important; font-size: 12.5px !important; font-weight: 650; }
+.ob-accent-title { margin: 22px 0 8px !important; color: var(--text) !important; font-size: 12.5px !important; font-weight: 600; }
 
 .ob-icon { width: 18px; height: 18px; flex: none; }
 .ob-feature-icon {
@@ -167,10 +167,10 @@
   box-shadow: var(--shadow-lg);
 }
 .ob-modal header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--divider); }
-.ob-modal header h2 { margin: 0; font-size: 17px; font-weight: 650; }
+.ob-modal header h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .ob-modal-body { overflow: auto; padding: 18px 22px 22px; }
 .ob-modal-body section + section { margin-top: 18px; }
-.ob-modal-body h3 { margin: 0 0 6px; font-size: 13px; font-weight: 650; }
+.ob-modal-body h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
 .ob-modal-body p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
 
 /* Thanh điều hướng */

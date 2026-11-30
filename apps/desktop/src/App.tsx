@@ -52,6 +52,9 @@ const DEFAULT_HOME = "https://example.com/";
 // trong browser.rs và --toolbar-h/--bm-bar-h trong styles.css.
 const TOOLBAR_BASE_H = 96;
 const BOOKMARKS_BAR_H = 34;
+// Chiều cao tối thiểu của khay bộ chặn quảng cáo; chiều cao thật được đo từ DOM
+// (thẻ đổi chiều cao khi có/không có lời hỏi quyền) rồi báo cho backend.
+const ADBLOCK_PANEL_MIN_H = 240;
 // Thời gian giữ bảng lại cho animation thoát; phải khớp `panel-out`/`scrim-out`
 // trong styles.css.
 const PANEL_EXIT_MS = 140;
@@ -102,6 +105,8 @@ export default function App() {
   // bộ đếm trong backend là TỔNG của cả phiên, không phải của riêng trang này.
   const [shieldOff, setShieldOff] = useState(false);
   const [shieldPanelOpen, setShieldPanelOpen] = useState(false);
+  // Đo đáy thẻ bộ chặn quảng cáo để khay mở rộng vừa đúng, không che nội dung.
+  const shieldPanelRef = useRef<HTMLElement | null>(null);
   const [adblockCounts, setAdblockCounts] = useState({ total: 0, page: 0 });
   // null: đang kiểm tra; false: phải chấp nhận điều khoản trước.
   const [termsOk, setTermsOk] = useState<boolean | null>(null);
@@ -201,14 +206,38 @@ export default function App() {
   const bmBarVisible =
     showBookmarksBar && !showNewTab && panel == null && active != null;
 
+  // Bộ chặn quảng cáo KHÔNG làm trang biến mất: nó mở thành "khay" dưới navbar,
+  // webview toolbar cao thêm đúng chiều cao tấm thẻ và trang bị đẩy xuống dưới.
+  // Trước đây nó nằm trong danh sách overlay nên ẩn webview nội dung → cửa sổ trắng.
+  const [shieldBottom, setShieldBottom] = useState(0);
+
   useEffect(() => {
-    const extra = bmBarVisible ? BOOKMARKS_BAR_H : 0;
+    const el = shieldPanelRef.current;
+    if (!shieldPanelOpen || !el) {
+      setShieldBottom(0);
+      return;
+    }
+    const measure = () =>
+      setShieldBottom(Math.ceil(el.getBoundingClientRect().bottom) + 10);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shieldPanelOpen]);
+
+  useEffect(() => {
+    const bmExtra = bmBarVisible ? BOOKMARKS_BAR_H : 0;
+    // Khay phải chừa chỗ cho cả thẻ lẫn 10px đệm dưới đáy thẻ.
+    const panelExtra = shieldPanelOpen
+      ? Math.max(ADBLOCK_PANEL_MIN_H, shieldBottom - TOOLBAR_BASE_H)
+      : 0;
+    const extra = Math.max(bmExtra, panelExtra);
     document.documentElement.style.setProperty(
       "--toolbar-h",
       `${TOOLBAR_BASE_H + extra}px`,
     );
     void cmd("toolbar_extra", { h: String(extra) }).catch(() => undefined);
-  }, [bmBarVisible]);
+  }, [bmBarVisible, shieldPanelOpen, shieldBottom]);
 
   // Đồng bộ ô địa chỉ khi tab chuyển trang, trừ khi người dùng đang gõ.
   // Tab mới hiện ô trống (như Chrome) thay vì chuỗi about:blank.
@@ -727,7 +756,6 @@ export default function App() {
     panel != null ||
     showNewTab ||
     settingsTabActive ||
-    shieldPanelOpen ||
     palette ||
     help ||
     viewer ||
@@ -1341,16 +1369,32 @@ export default function App() {
             onClick={() => setShieldPanelOpen((open) => !open)}
           >
             <ShieldIcon />
-            <span className="shield-count" aria-hidden="true">
-              {prompts.length > 0
-                ? "!"
-                : adblockCounts.page > 999
-                  ? "999+"
-                  : adblockCounts.page.toLocaleString()}
-            </span>
+            {/* Không hiện huy hiệu "0": Chrome chỉ gắn số khi thực sự có mục bị
+                chặn, còn số 0 lúc nào cũng hiện làm icon nặng và rối. */}
+            {(prompts.length > 0 || adblockCounts.page > 0) && (
+              <span className="shield-count" aria-hidden="true">
+                {prompts.length > 0
+                  ? "!"
+                  : adblockCounts.page > 999
+                    ? "999+"
+                    : adblockCounts.page.toLocaleString()}
+              </span>
+            )}
           </button>
           {shieldPanelOpen && (
-            <section className="adblock-popover" role="dialog" aria-label={t("shield.panelTitle")}>
+            // Nền tàng cho khay: bấm ra ngoài thẻ (kể cả lên dải tab) là đóng.
+            <div
+              className="adblock-backdrop"
+              onMouseDown={() => setShieldPanelOpen(false)}
+            />
+          )}
+          {shieldPanelOpen && (
+            <section
+              ref={shieldPanelRef}
+              className="adblock-popover"
+              role="dialog"
+              aria-label={t("shield.panelTitle")}
+            >
               <div className="adblock-popover-head">
                 <span className="adblock-popover-icon"><ShieldIcon /></span>
                 <div className="adblock-popover-title">

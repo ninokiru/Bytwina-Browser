@@ -60,7 +60,7 @@
 .update-welcome-close:hover:not(:disabled) { color: var(--text); background: var(--surface-2); }
 .update-welcome-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .update-welcome-close:disabled { opacity: 0.45; cursor: default; }
-.update-welcome-status { display: inline-flex; align-items: center; align-self: flex-start; gap: 8px; margin-bottom: 22px; padding: 7px 10px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; font-size: 10px; font-weight: 650; }
+.update-welcome-status { display: inline-flex; align-items: center; align-self: flex-start; gap: 8px; margin-bottom: 22px; padding: 7px 10px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; font-size: 10px; font-weight: 600; }
 .update-welcome-status.is-ready { color: #16734b; background: color-mix(in srgb, #27b77a 12%, var(--surface)); border-color: color-mix(in srgb, #27b77a 35%, var(--border)); }
 :root[data-theme="dark"] .update-welcome-status.is-ready { color: #80e1b2; }
 .update-welcome-status.is-loading { color: var(--accent); }
@@ -71,7 +71,7 @@
 
 .update-welcome-version-card { display: grid; grid-template-columns: 1fr 28px 1fr; align-items: center; gap: 8px; margin-top: 23px; padding: 15px 16px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; }
 .update-welcome-version-card > div { display: grid; min-width: 0; gap: 5px; }
-.update-welcome-version-card span { color: var(--faint); font-size: 8px; font-weight: 750; letter-spacing: 0.08em; }
+.update-welcome-version-card span { color: var(--faint); font-size: 8px; font-weight: 600; letter-spacing: 0.08em; }
 .update-welcome-version-card b { overflow: hidden; font-size: 13px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; }
 .update-welcome-version-arrow { color: var(--faint); text-align: center; font-size: 17px !important; }
 .update-welcome-version-new b { color: var(--accent); }

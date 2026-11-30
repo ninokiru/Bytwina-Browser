@@ -5,8 +5,14 @@
 
 :root {
   color-scheme: light;
-  --font-ui: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  /* Windows 11 có Segoe UI Variable (font hệ thống Fluent) — nét đều và hỗ trợ
+     tiếng Việt tốt hơn Inter ở cỡ nhỏ. Inter vẫn làm dự phòng nhưng KHÔNG bundle
+     trong repo, nên đặt sau Segoe để máy nào cũng giống nhau. */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Inter",
+    system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI",
+    system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
   --bg: #f5f7fa;
   --toolbar: rgba(255, 255, 255, 0.6);
   --toolbar-blur: rgba(255, 255, 255, 0.55);
@@ -14,12 +20,15 @@
   --surface-2: #f1f4f8;
   --surface-3: #e7ecf2;
   --border: #d9dee5;
-  --border-strong: #0b57d0;
+  /* Viền mạnh là màu trung tính, KHÔNG phải màu nhấn: trước đây mọi hover đều
+     phát sáng xanh vì --border-strong = #0b57d0. */
+  --border-strong: #b6c0cd;
   --hover: #f1f4f8;
-  --divider: #d9dee5;
+  --divider: #e3e8ee;
   --text: #171e29;
   --muted: #5b6472;
-  --faint: #8a93a0;
+  /* 4.6:1 trên nền trắng — đủ WCAG AA cho chữ thường (trước là #8a93a0 ≈ 3.1:1). */
+  --faint: #6b7480;
   --accent: #0b57d0;
   --accent-2: #1a73e8;
   --accent-soft: rgba(11, 87, 208, 0.1);
@@ -31,7 +40,7 @@
   --shadow-sm: 0 1px 3px rgba(23, 30, 41, 0.08);
   --shadow-md: 0 4px 12px rgba(23, 30, 41, 0.1);
   --shadow-lg: 0 12px 28px rgba(23, 30, 41, 0.12);
-  --ring: rgba(11, 87, 208, 0.3);
+  --ring: rgba(11, 87, 208, 0.65);
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 18px;
@@ -57,12 +66,12 @@
   --surface-2: #1c232d;
   --surface-3: #242b36;
   --border: #2a323d;
-  --border-strong: #58a6ff;
+  --border-strong: #46505f;
   --hover: #1c232d;
-  --divider: #2a323d;
+  --divider: #262e38;
   --text: #e6edf3;
-  --muted: #8b949e;
-  --faint: #6e7681;
+  --muted: #9aa4b2;
+  --faint: #98a1ad;
   --accent: #58a6ff;
   --accent-2: #79c0ff;
   --accent-soft: rgba(88, 166, 255, 0.12);
@@ -74,7 +83,7 @@
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.6);
-  --ring: rgba(88, 166, 255, 0.35);
+  --ring: rgba(88, 166, 255, 0.7);
   --ntp-bg: #090d13;
   --ntp-glow-1: rgba(88, 166, 255, 0.1);
   --ntp-glow-2: rgba(52, 211, 153, 0.07);
@@ -96,7 +105,10 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-ui);
-  font-size: 13px;
+  /* Body 14/20 theo thang Fluent 2 thay cho 13px rời rạc trước đây. */
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
@@ -118,9 +130,10 @@ button:disabled {
   cursor: default;
 }
 
+/* Vòng focus dùng màu nhấn đặc (>=3:1) thay vì alpha 0.3 (1.67:1) — WCAG 2.4.11. */
 :focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 ::-webkit-scrollbar {
@@ -411,12 +424,15 @@ button:disabled {
   align-items: center;
   gap: 8px;
   height: 34px;
-  min-width: 64px;
-  max-width: 220px;
-  flex: 1 1 220px;
-  padding: 0 10px 0 12px;
+  /* 96px: đủ chỗ favicon + nhãn + nút đóng, không tràn sang tab bên (Chrome ẩn
+     bớt nút khi tab hẹp). overflow:hidden chặn nút pín/đóng tràn ra ngoài. */
+  min-width: 96px;
+  max-width: 232px;
+  flex: 1 1 232px;
+  padding: 0 6px 0 10px;
+  overflow: hidden;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   color: var(--muted);
   background: transparent;
   transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
@@ -435,12 +451,18 @@ button:disabled {
   color: var(--text);
 }
 
+.tab:active {
+  background: var(--surface-3);
+}
+
+/* Tab đang xem: nền trắng + viền trung tính. Trước đây viền là --border-strong
+   = màu nhấn nên tab nào cũng phát sáng xanh khi hover/chọn. */
 .tab.active,
 .tab.active:hover {
   background: var(--surface);
-  border-color: var(--border-strong);
+  border-color: var(--border);
   color: var(--text);
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 1px 2px rgba(23, 30, 41, 0.07);
   z-index: 1;
 }
 
@@ -512,7 +534,7 @@ button:disabled {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #fff;
+  background: var(--surface);
   z-index: 1;
 }
 
@@ -526,9 +548,9 @@ button:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   text-align: left;
 }
 
@@ -571,8 +593,8 @@ button:disabled {
 }
 
 .tab-btn svg {
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
 }
 
 .tab-new {
@@ -613,35 +635,40 @@ button:disabled {
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease, transform 100ms ease;
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: background 120ms ease, color 120ms ease, transform 100ms ease;
 }
 
+/* Nút thanh công cụ phẳng như Chrome/Edge: chỉ hiện nền khi rê/bấm. */
 .icon-btn:hover {
-  background: var(--surface-3);
-  border-color: var(--border-strong);
+  background: var(--surface-2);
   color: var(--text);
-  transform: translateY(-1px);
+  transform: none;
+}
+
+.icon-btn:active {
+  background: var(--surface-3);
+  transform: scale(0.95);
 }
 
 .icon-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
 }
 
 .icon-btn:disabled {
   color: var(--muted);
-  opacity: 0.5;
+  opacity: 0.45;
   pointer-events: none;
 }
 
 .icon-btn svg {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
 }
 
 /* Menu ⋮: các tính năng sekunder nằm trong danh sách dạng hàng, kiểu Chrome. */
@@ -918,8 +945,8 @@ button:disabled {
 
 .omni-chip.shield {
   position: relative;
-  width: 26px;
-  margin-right: 10px;
+  width: 30px;
+  margin-right: 8px;
 }
 
 .omni-chip.shield.open,
@@ -933,19 +960,19 @@ button:disabled {
 
 .shield-count {
   position: absolute;
-  top: -8px;
-  right: -9px;
+  top: -5px;
+  right: -6px;
   display: grid;
-  min-width: 17px;
-  height: 15px;
-  padding: 0 3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
   place-items: center;
   color: #fff;
   background: var(--accent);
-  border: 1px solid var(--surface-2);
+  border: 1.5px solid var(--surface);
   border-radius: 8px;
-  font-size: 8px;
-  font-weight: 750;
+  font-size: 9.5px;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -955,37 +982,45 @@ button:disabled {
 .adblock-popover {
   position: absolute;
   z-index: 90;
-  top: calc(100% + 9px);
-  right: 5px;
-  width: min(340px, calc(100vw - 32px));
-  padding: 17px;
+  top: calc(100% + 10px);
+  right: 8px;
+  width: min(356px, calc(100vw - 32px));
+  padding: 14px 16px 12px;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 28px rgba(23, 30, 41, 0.14), 0 1px 3px rgba(23, 30, 41, 0.08);
   animation: adblock-pop-in 0.16s ease-out;
+}
+
+/* Nền bắt cú bấm ra ngoài: khay mở rộng nên phần dưới navbar là của webview
+   toolbar, bấm vào đó (hoặc dải tab) là đóng thẻ. */
+.adblock-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 88;
 }
 
 .adblock-popover-head { display: flex; align-items: center; gap: 11px; }
 .adblock-popover-icon { display: grid; width: 36px; height: 36px; flex: none; place-items: center; color: var(--accent); background: var(--accent-soft); border-radius: 11px; }
-.adblock-popover-icon svg { width: 19px; height: 19px; }
+.adblock-popover-icon svg { width: 20px; height: 20px; }
 .adblock-popover-title { display: grid; min-width: 0; flex: 1; gap: 3px; }
-.adblock-popover-title strong { font-size: 13px; }
-.adblock-popover-title small { overflow: hidden; color: var(--muted); font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
+.adblock-popover-title strong { font-size: 14px; font-weight: 600; }
+.adblock-popover-title small { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .adblock-popover-close { display: grid; width: 28px; height: 28px; flex: none; place-items: center; color: var(--muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; }
 .adblock-popover-close:hover { color: var(--text); background: var(--surface-2); }
-.adblock-popover-close svg { width: 14px; height: 14px; }
+.adblock-popover-close svg { width: 16px; height: 16px; }
 
 /* Lời hỏi quyền nằm ngay trong bong bóng thông tin trang, trên phần thống kê. */
 .perm-card {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  margin-top: 13px;
+  gap: 10px;
+  margin-top: 12px;
   padding: 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
 }
 
@@ -1012,9 +1047,28 @@ button:disabled {
 .perm-remember {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 11.5px;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 18px;
   color: var(--muted);
+}
+
+/* Công tắc nhỏ trong thẻ quyền (công tắc toàn cục 44×24 quá thô ở đây). */
+.perm-remember input[type="checkbox"] {
+  width: 34px;
+  height: 18px;
+  border-radius: 9px;
+}
+
+.perm-remember input[type="checkbox"]::after {
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+}
+
+.perm-remember input[type="checkbox"]:checked::after {
+  transform: translateX(16px);
 }
 
 .perm-buttons {
@@ -1026,21 +1080,21 @@ button:disabled {
 /* Khi bong bóng đóng: chip nhắc nhỏ để không bỏ quên lời hỏi quyền. */
 .perm-toast {
   position: fixed;
-  top: 52px;
+  bottom: 16px;
+  right: 16px;
   animation: toast-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  right: 10px;
   z-index: 55;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--border-strong);
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
   box-shadow: var(--shadow-md);
   color: var(--text);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .perm-toast svg {
@@ -1100,15 +1154,15 @@ button:disabled {
   gap: 8px;
 }
 
-.adblock-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 15px 0 12px; }
-.adblock-stat { display: grid; gap: 5px; min-height: 78px; align-content: center; padding: 11px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; }
-.adblock-stat.current { background: var(--accent-soft); border-color: var(--border-strong); }
-.adblock-stat strong { color: var(--text); font-size: 23px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.adblock-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 13px 0 10px; }
+.adblock-stat { display: grid; gap: 3px; min-height: 62px; align-content: center; padding: 9px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.adblock-stat.current { background: var(--accent-soft); border-color: transparent; }
+.adblock-stat strong { color: var(--text); font-size: 20px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .adblock-stat.current strong { color: var(--accent); }
-.adblock-stat span { color: var(--muted); font-size: 10.5px; line-height: 1.3; }
+.adblock-stat span { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
 
 .adblock-popover-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 39px; padding-top: 10px; border-top: 1px solid var(--divider); }
-.adblock-popover-footer > span { overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.adblock-popover-footer > span { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .adblock-switch { position: relative; width: 38px; height: 22px; flex: none; padding: 0; background: var(--surface-3); border: 0; border-radius: 12px; cursor: pointer; transition: background 0.16s ease; }
 .adblock-switch > span { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: #fff; border-radius: 50%; box-shadow: var(--shadow-sm); transition: transform 0.18s ease; }
 .adblock-switch:not(.off) { background: var(--accent); }
@@ -1121,9 +1175,9 @@ button:disabled {
 .omni-chip {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   color: var(--muted);
   transition: background 120ms ease, color 120ms ease;
 }
@@ -1133,13 +1187,18 @@ button:disabled {
   color: var(--text);
 }
 
+.omni-chip:active {
+  background: var(--surface-3);
+  transform: scale(0.96);
+}
+
 .omni-chip.on {
   color: var(--accent);
 }
 
 .omni-chip svg {
-  width: 15px;
-  height: 15px;
+  width: 17px;
+  height: 17px;
 }
 
 /* Chip ghi chú */
@@ -1364,13 +1423,13 @@ button:disabled {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.2px;
 }
 
 .panel-title svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   color: var(--accent);
 }
 
@@ -1742,14 +1801,14 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 9px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text);
-  font-size: 12px;
-  font-weight: 550;
+  font-size: 13px;
+  font-weight: 600;
   transition: background 120ms ease, border-color 120ms ease;
 }
 
@@ -1757,9 +1816,14 @@ button:disabled {
   background: var(--surface-3);
 }
 
+.btn:active {
+  background: var(--surface-3);
+  transform: translateY(0.5px);
+}
+
 .btn svg {
-  width: 13px;
-  height: 13px;
+  width: 15px;
+  height: 15px;
 }
 
 .btn.block {
@@ -1874,7 +1938,8 @@ button:disabled {
   border-radius: var(--radius-md);
   background: transparent;
   text-align: left;
-  font-size: 13.5px;
+  font-size: 14px;
+  line-height: 20px;
   color: var(--muted);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
@@ -1892,13 +1957,18 @@ button:disabled {
   color: var(--text);
 }
 
+/* Mục đang chọn theo Fluent: nền nhấn nhạt, chữ nhấn, dải 3px bên trái.
+   Trước đây styles.css đặt nền --accent + chữ trắng, còn design.css nạp sau lại
+   đổi nền thành --accent-soft → chữ trắng trên nền nhạt, gần như vô hình. */
 .settings-nav-item.active {
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .settings-nav-item.active svg {
-  color: var(--accent-text);
+  color: var(--accent);
 }
 
 .settings-main {
@@ -1908,31 +1978,6 @@ button:disabled {
   padding: 24px 32px 56px;
 }
 
-.settings {
-  max-width: 800px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.settings-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px 24px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
-  scroll-margin-top: 24px;
-  transition: var(--transition);
-}
-
-.settings-section:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-md);
-}
 
 .settings-title {
   margin: 0;
@@ -2390,21 +2435,49 @@ input[type="checkbox"]:checked::after {
 .newtab-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 20px;
+  gap: 10px;
+  margin-bottom: 22px;
 }
 
+/* Logo ứng dụng (lấy từ icon.ico 256px) — 38px cho sắc nét trên màn HiDPI. */
 .newtab-brand img {
-  width: 30px;
-  height: 30px;
+  width: 38px;
+  height: 38px;
   object-fit: contain;
+  border-radius: 10px;
 }
 
 .newtab-brand b {
-  font-size: 15px;
+  font-family: var(--font-display);
+  font-size: 21px;
   font-weight: 600;
-  letter-spacing: 0.2px;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+/* Layout Con trỏ (Focus): trích dẫn + ô tìm kiếm, canh giữa dọc.
+   Trước đây .ntp-quote/.newtab-focus chưa có CSS nên blockquote dùng kiểu mặc
+   định của trình duyệt: thụt 40px, chữ 13px, lệch hẳn khỏi ô tìm kiếm. */
+.newtab-blank .newtab-inner,
+.newtab-focus .newtab-inner {
+  justify-content: center;
+}
+
+.ntp-quote {
+  max-width: 520px;
+  margin: 0 0 26px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 30px;
   color: var(--muted);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.ntp-fallback-letter {
+  position: relative;
+  z-index: 0;
 }
 
 /* Cụm giờ lớn kiểu trang tab mới của Brave/Arc: số mảnh, ngày bên dưới. */
@@ -2563,8 +2636,8 @@ input[type="checkbox"]:checked::after {
 }
 
 .ntp-manage svg {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
 
 .ntp-links ul {
@@ -2583,16 +2656,19 @@ input[type="checkbox"]:checked::after {
   gap: 8px;
   width: 100%;
   padding: 10px 8px;
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.2s ease;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: background 0.15s ease;
 }
 
+/* Thẻ phím tắt phẳng như Chrome/Edge: không viền, chỉ đổi nền khi rê. */
 .ntp-link:hover {
+  background: var(--surface-2);
+}
+
+.ntp-link:active {
   background: var(--surface-3);
-  border-color: var(--border-strong);
-  transform: translateY(-2px);
 }
 
 .ntp-link-icon {
@@ -2623,9 +2699,9 @@ input[type="checkbox"]:checked::after {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: #ffffff;
-  padding: 10px;
-  border-radius: 14px;
+  background: var(--surface);
+  padding: 9px;
+  border-radius: inherit;
 }
 
 .ntp-link-label {
@@ -2634,7 +2710,7 @@ input[type="checkbox"]:checked::after {
   -webkit-box-orient: vertical;
   overflow: hidden;
   max-width: 100%;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.35;
   color: var(--muted);
   word-break: break-word;
@@ -3558,4 +3634,3 @@ input[type="checkbox"]:checked::after {
     transition-duration: 1ms !important;
   }
 }
-

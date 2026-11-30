@@ -68,12 +68,6 @@ body,
   border-radius: var(--radius-full);
 }
 
-/* Mục đang chọn: nền accent nhạt và dải 3px bên trái, theo Fluent. */
-.settings-nav-item.active {
-  background: var(--accent-soft);
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
 /* Công tắc kiểu Windows 11 thay checkbox mặc định (44×24, nút tròn có spring). */
 input[type="checkbox"] {
   appearance: none;
