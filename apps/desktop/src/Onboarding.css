@@ -56,8 +56,24 @@
 
 /* Cột phải */
 .ob-main { display: flex; min-width: 0; flex-direction: column; }
-.ob-progress { height: 3px; flex: none; background: var(--surface-2); }
-.ob-progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--brand)); transition: width 0.35s ease; }
+/* Thanh tiến trình: thụt vào hai bên và bo tròn, trước đây dán sát mép trên nên
+   trông như một vệt màu lạc ở góc thẻ; màu lấy đúng màu nhấn thay vì chuyển
+   xanh→xanh ngọc. */
+.ob-progress {
+  height: 3px;
+  flex: none;
+  margin: 14px 20px 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.ob-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.35s ease;
+}
 
 .ob-body { flex: 1; padding: 52px 56px 28px; animation: ob-in 0.24s ease-out; }
 .ob-body h1 { margin: 0 0 10px; font-size: 26px; font-weight: 600; line-height: 1.25; letter-spacing: -0.025em; }
