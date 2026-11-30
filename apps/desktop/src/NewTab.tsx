@@ -43,7 +43,7 @@ let linksCache: { links: QuickLink[]; at: number; private: boolean } | null = nu
 // lịch sử. Chỉ dùng IPC đã có, không cần thay đổi backend.
 // Layout: "blank" (trắng), "dashboard" (đồng hồ + quick links), "focus" (quote + search).
 export default function NewTab({ privateMode, onNavigate, onOpenSettings, layout }: Props) {
-  useLang();
+  const lang = useLang();
   const [query, setQuery] = useState("");
   const [links, setLinks] = useState<QuickLink[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -144,8 +144,15 @@ export default function NewTab({ privateMode, onNavigate, onOpenSettings, layout
   }
 
   // Layout: Dashboard (mặc định) - clock + lời chào + search + quick links
-  const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const date = now.toLocaleDateString(undefined, {
+  // Định dạng theo ngôn ngữ của ứng dụng chứ không theo locale của Windows:
+  // trước đây giao diện tiếng Việt vẫn hiện "09:35 AM / Monday, November 30".
+  const locale = lang === "vi" ? "vi-VN" : "en-US";
+  const time = now.toLocaleTimeString(locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: lang !== "vi",
+  });
+  const date = now.toLocaleDateString(locale, {
     weekday: "long",
     day: "numeric",
     month: "long",
