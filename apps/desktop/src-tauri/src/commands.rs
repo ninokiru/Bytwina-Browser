@@ -1653,7 +1653,7 @@ fn secret_blob(
 /// (sự đồng ý đã cho là sự thật pháp lý, không phải tuỳ chọn) và `language`
 /// (đổi ngôn ngữ giao diện ngay giữa phiên sẽ gây bối rối).
 const DEFAULT_SETTINGS: &[(&str, &str)] = &[
-    ("homeUrl", navigation::HOME_URL),
+    ("homeUrl", navigation::NEW_TAB_URL),
     ("searchEngine", "duckduckgo"),
     ("startupMode", "restore"),
     ("downloadDir", ""),

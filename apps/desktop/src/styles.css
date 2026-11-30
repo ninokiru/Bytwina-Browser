@@ -552,6 +552,21 @@ button:disabled {
   z-index: 0;
 }
 
+/* Thẻ mới: biểu tượng ứng dụng, không có ô màu chữ cái phía sau. Logo gốc màu
+   than nên ở nền tối phải đảo màu, nếu không sẽ chìm vào nền tab. */
+.tab-fav.app-mark {
+  background: transparent;
+  box-shadow: none;
+}
+
+.tab-fav.app-mark img {
+  background: transparent;
+}
+
+html[data-theme="dark"] .tab-fav.app-mark img {
+  filter: invert(1) brightness(1.1);
+}
+
 .tab-label {
   flex: 1 1 auto;
   min-width: 0;
@@ -1255,6 +1270,12 @@ button:disabled {
 
 .omni-chip.on {
   color: var(--accent);
+}
+
+/* Ngôi sao đã lưu tô đặc như Chrome, để trạng thái đọc được ngay cả khi
+   người dùng không phân biệt được sắc độ của màu nhấn. */
+.omni-chip.on svg {
+  fill: currentColor;
 }
 
 /* Mức thu phóng khi khác 100%: chip chữ thay cho icon, bấm để về 100%. */

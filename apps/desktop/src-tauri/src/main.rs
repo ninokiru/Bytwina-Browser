@@ -360,7 +360,8 @@ fn startup_url(app: &tauri::AppHandle, mode: &str) -> String {
         .and_then(|db| db.get_setting("homeUrl").ok().flatten())
         .filter(|s| !s.trim().is_empty())
         .map(|s| navigation::to_url(&s))
-        .unwrap_or_else(|| navigation::HOME_URL.to_string())
+        // Chưa đặt trang chủ: mở thẻ mới, không mở một trang mẫu trên mạng.
+        .unwrap_or_else(|| navigation::NEW_TAB_URL.to_string())
 }
 
 /// Tạo webview cho tab đầu tiên và nạp URL (kể cả URL khôi phục).

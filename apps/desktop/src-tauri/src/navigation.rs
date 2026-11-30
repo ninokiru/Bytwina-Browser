@@ -75,6 +75,11 @@ pub fn to_url_with(input: &str, engine: &str) -> String {
     if input.is_empty() {
         return NEW_TAB_URL.to_string();
     }
+    // Trang chủ mặc định và nút Home nay trỏ tới thẻ mới. Không có nhánh này
+    // thì "about:blank" bị coi là từ khóa và thành một lượt tìm kiếm.
+    if input.eq_ignore_ascii_case("about:blank") {
+        return NEW_TAB_URL.to_string();
+    }
     // Hỗ trợ Search Engine Shortcuts: !g (Google), !d (DuckDuckGo), !b (Bing), !y (YouTube), !w (Wikipedia)
     if let Some(rest) = input.strip_prefix('!') {
         if let Some((prefix, query)) = rest.split_once(' ') {

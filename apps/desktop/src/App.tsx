@@ -48,7 +48,9 @@ import {
   TagIcon,
 } from "./Icons";
 
-const DEFAULT_HOME = "https://example.com/";
+// Trang chủ mặc định là thẻ mới (Chrome cũng vậy): bấm Home khi chưa đặt
+// trang chủ sẽ quay về trang thẻ mới thay vì một trang mẫu trên mạng.
+const DEFAULT_HOME = "about:blank";
 // Chiều cao thanh công cụ dựng sẵn và hàng dấu trang: phải khớp TOOLBAR_HEIGHT
 // trong browser.rs và --toolbar-h/--bm-bar-h trong styles.css.
 const TOOLBAR_BASE_H = 96;
@@ -60,8 +62,9 @@ const ADBLOCK_PANEL_MIN_H = 64;
 // trong styles.css.
 const PANEL_EXIT_MS = 140;
 
-// Chỉ cần đúng phần App dùng để tô ngôi sao và gợi ý dấu trang.
+// Chỉ cần đúng phần App dùng để tô ngôi sao, gợi ý dấu trang và bỏ dấu trang.
 interface Bookmark {
+  id: number;
   title: string;
   url: string;
 }
@@ -931,10 +934,25 @@ export default function App() {
     });
   };
 
+  // Một nút, hai chiều: chưa lưu thì thêm, đã lưu thì bỏ. Trước đây hàm này
+  // thoát ngay khi đã có dấu trang nên bấm lại ngôi sao không có phản hồi.
   const bookmarkCurrent = () => {
-    // bookmark_add là UPSERT theo URL: đã có dấu trang thì không ghi đè.
-    if (!active || starred) return;
-    void cmd("bookmark_add", { title: active.title || active.url, url: active.url, folder: "" })
+    if (!active || !active.url || active.url === "about:blank") return;
+    const url = active.url;
+    if (starred) {
+      void cmd("bookmark_list")
+        .then((list) => {
+          const hit = ((list as Bookmark[]) ?? []).find((b) => b.url === url);
+          if (!hit) {
+            setStarred(false);
+            return null;
+          }
+          return cmd("bookmark_remove", { id: String(hit.id) }).then(() => setStarred(false));
+        })
+        .catch(() => undefined);
+      return;
+    }
+    void cmd("bookmark_add", { title: active.title || url, url, folder: "" })
       .then(() => setStarred(true))
       .catch(() => setStarred(false));
   };
@@ -1116,13 +1134,19 @@ export default function App() {
                 }}
               >
                 <span
-                  className="tab-fav"
-                  style={{ ["--fav" as string]: favColor(tb.url + tb.id) }}
+                  className={`tab-fav${isBlankTab(tb) ? " app-mark" : ""}`}
+                  style={
+                    isBlankTab(tb) ? undefined : { ["--fav" as string]: favColor(tb.url + tb.id) }
+                  }
                 >
-                  {tb.url && tb.url !== "about:blank" && tb.url !== "about:blank/" ? (
+                  {isBlankTab(tb) ? (
+                    // Thẻ mới mang chính biểu tượng ứng dụng, thay cho ô chữ cái
+                    // nhiều màu (mỗi tab một màu trông như trang web lạ).
+                    <img className="tab-fav-app" src="/brand-mark.png" alt="" />
+                  ) : tb.url ? (
                     <FaviconImg host={hostOf(tb.url)} />
                   ) : null}
-                  <span className="tab-fav-letter">{favLetter(tb)}</span>
+                  {!isBlankTab(tb) && <span className="tab-fav-letter">{favLetter(tb)}</span>}
                 </span>
                 <span className="tab-label">{tabTitle(tb)}</span>
                 {tb.group ? <span className="tab-group-dot" title={tb.group} /> : null}
@@ -1369,7 +1393,8 @@ export default function App() {
           <button
             type="button"
             className={`omni-chip${starred ? " on" : ""}`}
-            title={t("bar.bookmark")}
+            title={t(starred ? "bar.unbookmark" : "bar.bookmark")}
+            aria-pressed={starred}
             onClick={bookmarkCurrent}
           >
             <StarIcon />
@@ -1895,6 +1920,11 @@ function hostOf(url: string): string {
   } catch {
     return "";
   }
+}
+
+// Tab chưa nạp trang nào = thẻ mới: dùng biểu tượng ứng dụng thay chữ cái.
+function isBlankTab(tb: TabInfo): boolean {
+  return !tb.url || tb.url === "about:blank" || tb.url === "about:blank/";
 }
 
 function favLetter(tb: TabInfo): string {
