@@ -86,6 +86,33 @@
   color: white;
 }
 
+/* Biểu tượng SVG thay emoji: cùng nét với thanh công cụ phía trên. */
+.rv-btn svg,
+.rv-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.rv-rate {
+  height: 30px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.rv-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 2px;
+}
+
 .rv-font-size {
   font-size: 12px;
   color: var(--muted);

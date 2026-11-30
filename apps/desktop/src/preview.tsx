@@ -169,6 +169,25 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   bookmark_list: () => (params.get("empty") === "1" ? [] : bookmarks),
   history_search: () => (params.get("empty") === "1" ? [] : history),
   reading_list: () => reading,
+  // Chế độ đọc: bài mẫu để xem trước thanh công cụ (đọc to, cỡ chữ, nền).
+  reader_extract: () => ({
+    title: "Hai mươi năm một trình duyệt Việt",
+    html:
+      "<p>Bản tin buổi sáng mở đầu bằng một con số: hơn một tỷ người dùng mạng, " +
+      "nhưng chưa có trình duyệt nào do người Việt viết. Câu chuyện bắt đầu từ một " +
+      "nhóm nhỏ làm việc trên WebView2 và kết thúc bằng một bản cài 40 MB.</p>" +
+      "<h2>Vì sao là WebView2</h2>" +
+      "<p>WebView2 có sẵn trên mọi máy Windows 10 và 11, nghĩa là bản cài nhẹ, " +
+      "không phải tự viết engine và không phải xin quyền cập nhật engine mỗi tháng. " +
+      "Đổi lại, trình duyệt phải làm phần lớn công việc ở tầng giao diện: tab, " +
+      "dấu trang, chặn quảng cáo, kho mật khẩu.</p>" +
+      "<h2>Chế độ đọc</h2>" +
+      "<p>Trang bài viết được trích nội dung rồi hiển thị lại với chữ to, nền kem, " +
+      "không quảng cáo. Nút đọc to dùng giọng có sẵn của Windows nên không cần mạng " +
+      "và không gửi nội dung đi đâu.</p>" +
+      "<p>Phần còn lại của bài nói về lịch sử phát hành, cách nhóm đặt tên phiên bản " +
+      "và kế hoạch ký số bộ cài để hết cảnh báo SmartScreen.</p>",
+  }),
   downloads_list: () => downloads,
   diagnostics: () => ({
     appVersion: "0.0.1",
@@ -435,7 +454,37 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   </React.StrictMode>,
 );
 
-if (panel) {
+// Vài bảng không có nút mở bảng nên chỉ mở được bằng phím tắt; phát lại đúng
+// tổ hợp đó cho tới khi bảng hiện ra (hoặc vài lần là đủ).
+// Tab dọc: trong app, thanh công cụ là webview rộng 260px (Rust đặt kích thước),
+// còn ở đây .chrome phủ hết cửa sổ nên ảnh chụp trông như thanh công cụ nuốt cả
+// trang. Ép đúng bề rộng đó để ảnh tài liệu khớp ứng dụng thật.
+if (new URLSearchParams(location.search).get("vertical") === "1") {
+  document.head.insertAdjacentHTML(
+    "beforeend",
+    "<style>.chrome.vertical{width:260px;max-width:260px;border-right:1px solid var(--border)}</style>",
+  );
+}
+
+const KEY_PANELS: Record<string, { init: KeyboardEventInit; ready: string }> = {
+  tools: { init: { key: "u", ctrlKey: true, shiftKey: true }, ready: ".tp-card" },
+  reader: { init: { key: "F9" }, ready: ".rv-panel" },
+};
+
+if (panel && KEY_PANELS[panel]) {
+  // Chỉ phát MỘT lần khi app đã dựng xong: các bảng này bật/tắt bằng phím, phát
+  // lặp lại sẽ mở rồi đóng ngay (tools) — ảnh chụp ra màn hình trống.
+  let tries = 0;
+  const { init } = KEY_PANELS[panel];
+  const timer = setInterval(() => {
+    if (document.querySelector(".chrome")) {
+      window.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true }));
+      clearInterval(timer);
+      return;
+    }
+    if (++tries > 40) clearInterval(timer);
+  }, 100);
+} else if (panel) {
   // Nút mở bảng mang data-panel; bảng nằm sau menu ⋮ thì mở menu trước.
   // Bảng khiên chặn quảng cáo không phải bảng phụ mà là khay dưới navbar,
   // mở bằng chính nút khiên trên omnibox.

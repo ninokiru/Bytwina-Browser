@@ -26,6 +26,9 @@ const vi = {
   "menu.openFile": "Mở tệp trên máy",
   "menu.qrCode": "Mã QR trang này",
   "menu.colorPicker": "Chọn màu (Color Picker)",
+  "menu.tools": "Tiện ích",
+  // Nhãn ngắn cho hàng menu; tooltip thanh công cụ vẫn dùng bar.privateToggle.
+  "menu.private": "Chế độ riêng tư",
   "menu.passwords": "Mật khẩu và tự động điền",
   "menu.bookmarkThis": "Đánh dấu trang này",
   "menu.verticalTabs": "Chuyển sang tab dọc",
@@ -440,6 +443,8 @@ const en: Record<Key, string> = {
   "menu.openFile": "Open a file on this device",
   "menu.qrCode": "QR code for this page",
   "menu.colorPicker": "Color Picker",
+  "menu.tools": "Tools",
+  "menu.private": "Private window",
   "menu.passwords": "Passwords and autofill",
   "menu.bookmarkThis": "Bookmark this tab",
   "menu.verticalTabs": "Switch to vertical tabs",

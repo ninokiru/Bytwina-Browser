@@ -15,6 +15,7 @@ import { evaluateWithUnits } from "./calc";
 import { FaviconImg } from "./favicon";
 import CommandPalette, { type PaletteAction } from "./CommandPalette";
 import ShortcutHelp from "./ShortcutHelp";
+import ToolsPanel from "./ToolsPanel";
 import FileViewer from "./FileViewer";
 import QRCodeView from "./QRCodeView";
 import DownloadOverlay from "./DownloadOverlay";
@@ -129,6 +130,8 @@ export default function App() {
   // Bảng lệnh Ctrl+K.
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
+  // Bảng tiện ích (Base64/URL/JSON/mật khẩu/băm) — Ctrl+Shift+U.
+  const [tools, setTools] = useState(false);
   const [viewer, setViewer] = useState(false);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [newTabLayout, setNewTabLayout] = useState<"blank" | "dashboard" | "focus">("dashboard");
@@ -592,8 +595,10 @@ export default function App() {
           setFindOpen(true);
         }
       }
-      // Ctrl+Shift+R: Chế độ đọc (Reader Mode)
-      else if (mod && e.shiftKey && e.key.toLowerCase() === "r") {
+      // F9: Chế độ đọc (Reader Mode) — như Edge. Trước đây chế độ đọc dùng
+      // Ctrl+Shift+R nhưng nhánh "tải lại bỏ bộ nhớ đệm" ở trên đã bắt tổ hợp đó
+      // trước, nên phím này chưa bao giờ mở chế độ đọc.
+      else if (e.key === "F9") {
         e.preventDefault();
         e.stopPropagation();
         if (active && /^https?:/i.test(active.url)) {
@@ -689,9 +694,15 @@ export default function App() {
         e.preventDefault();
         setHelp((v) => !v);
       }
+      // Ctrl+Shift+U: Bảng tiện ích (Ctrl+U đã là "xem mã nguồn").
+      else if (mod && e.shiftKey && e.key.toLowerCase() === "u") {
+        e.preventDefault();
+        setTools((v) => !v);
+      }
       // Escape: Đóng bảng phím tắt, panel, QR, Color Picker, FindBar, Reader, hoặc dừng tải
       else if (e.key === "Escape") {
         if (tabMenu) setTabMenu(null);
+        else if (tools) setTools(false);
         else if (help) setHelp(false);
         else if (viewer) setViewer(false);
         else if (qrUrl) setQrUrl(null);
@@ -997,6 +1008,9 @@ export default function App() {
       case "reload":
         void cmd("reload");
         break;
+      case "tools":
+        setTools(true);
+        break;
     }
   };
 
@@ -1258,6 +1272,17 @@ export default function App() {
               }
             }}
           />
+          {/* Chỉ hiện khi đã thu phóng: bấm để về 100%, giống Chrome. */}
+          {zoom !== 100 && (
+            <button
+              type="button"
+              className="omni-chip zoom"
+              title={`${t("menu.zoom")}: ${zoom}% · 100%`}
+              onClick={() => applyZoom(100)}
+            >
+              {zoom}%
+            </button>
+          )}
           <button
             type="button"
             className="omni-chip copy-url"
@@ -1442,7 +1467,9 @@ export default function App() {
       </div>
 
       {/* Thanh dấu trang: hàng riêng dưới navbar (Ctrl+Shift+B để ẩn/hiện). */}
-      {bmBarVisible && active && (
+      {/* Tab dọc: thanh công cụ chỉ rộng 260px và cao hết cửa sổ, nên hàng dấu
+          trang nằm sau navbar sẽ bị cắt mất. Ẩn hẳn thay vì để dải trống. */}
+      {bmBarVisible && !state.vertical && active && (
         <BookmarksBar
           onNavigate={(url) =>
             void cmd("navigate", { id: String(active.id), input: url }).catch(
@@ -1661,6 +1688,7 @@ export default function App() {
             onOpenFile: () => setViewer(true),
             onOpenQRCode: () => active?.url && setQrUrl(active.url),
             onOpenColorPicker: () => setColorPicker(true),
+            onOpenTools: () => setTools(true),
             onBookmark: bookmarkCurrent,
             onZoom: applyZoom,
             onVertical: (vertical) =>
@@ -1722,6 +1750,7 @@ export default function App() {
               onOpenFile: () => setViewer(true),
               onOpenQRCode: () => active?.url && setQrUrl(active.url),
               onOpenColorPicker: () => setColorPicker(true),
+              onOpenTools: () => setTools(true),
               onBookmark: bookmarkCurrent,
               onZoom: applyZoom,
               onVertical: (vertical) =>
@@ -1765,6 +1794,7 @@ export default function App() {
       )}
       <DownloadOverlay />
       <ShortcutHelp open={help} onClose={() => setHelp(false)} />
+      <ToolsPanel open={tools} onClose={() => setTools(false)} />
       <CommandPalette
         open={palette}
         onClose={() => setPalette(false)}

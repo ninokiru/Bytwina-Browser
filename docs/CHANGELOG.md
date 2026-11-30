@@ -5,6 +5,16 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 ## Chưa phát hành
 
 ### Thêm
+- **Bảng Tiện ích (Ctrl+Shift+U)**: năm công cụ chạy ngay trong webview, không gửi nội
+  dung lên mạng — Base64 (UTF-8), mã hoá/giải mã URL, làm đẹp/thu gọn JSON, tạo mật khẩu
+  ngẫu nhiên có ước lượng độ mạnh, băm SHA-256 và tạo UUID v4. Có nút sao chép, báo lỗi
+  ngay trong ô kết quả; mở từ menu ⋮, bảng lệnh Ctrl+K, và ảnh `docs/screenshots/tools.png`.
+- **Đọc to trong Chế độ đọc**: nút chạy/dừng cùng ô tốc độ 0.8×–2×, dùng giọng có sẵn của
+  Windows qua Web Speech API (bài chia đoạn ~240 ký tự để giọng không cắt cụt). Rời chế độ
+  đọc thì giọng dừng theo. Chế độ đọc chuyển sang **F9**: tổ hợp cũ Ctrl+Shift+R đã bị nhánh
+  "tải lại bỏ bộ nhớ đệm" bắt trước nên trước đây chưa bao giờ mở được chế độ đọc.
+- **Chip thu phóng trong omnibox**: khi mức phóng khác 100%, omnibox hiện chip `110%`;
+  bấm một lần là về 100% (Ctrl+0 vẫn như cũ).
 - **Phát hành tự động sau mỗi lần đẩy lên `main`**: CI xanh là `release.yml` tự build và
   phát hành, không cần tạo tag tay. Tag mang thêm mốc thời gian giờ Việt Nam —
   `v0.0.1-2911260933` (29/11/2026 09:33) — nên nhiều bản cùng version không đè nhau:
@@ -62,6 +72,18 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   nhưng lần đầu vào một origin thì hỏi (router, NAS, máy in, trang nội bộ), có thể nhớ lựa chọn
   vào `settings.httpAllowedOrigins`; trả lời xong là mở lại đúng URL đang chờ. CHƯA kiểm chứng
   runtime.
+
+### Sửa
+- **Thẻ tải xuống dùng biểu tượng SVG** thay emoji 📄📁 ✓✕ (nét 1.7 như thanh công cụ);
+  tải lỗi nay đổi màu đỏ thật — quy tắc cũ dựa vào `::contains()`, thứ CSS không có.
+- **Chế độ đọc**: ba nút nền/chữ và nút đóng thay emoji ☕☀🌙✕ bằng icon SVG.
+- **Tương phản chữ phụ**: `--faint` #6b7480 chỉ đạt 4,29:1 trên nền xám, nay #646d78
+  (4,76:1); màu xanh thương hiệu đậm lại #059669 để ổ khoá/HTTPS và dấu ✓ đạt ≥3:1, và
+  `.hint.ok` dùng #15803d.
+- **Menu ⋮ 13px → 14px**, phím tắt trong menu 11px → 12px, meta thẻ tải xuống 11px → 12px
+  cho khớp thang chữ 12/14/20/28 mà `design.css` đã chốt.
+- **Nút đóng/ghim trên tab không hiện khi Tab tới bằng bàn phím**: thêm `:focus-visible`
+  cho `.tab-btn` và vòng focus của tab lùi vào trong để không bị `overflow` cắt.
 
 ### Thay đổi
 - **Trang tab mới và thanh dấu trang theo Chrome/Edge**: logo tab mới dùng đúng logo

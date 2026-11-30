@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cmd } from "./tabs";
 import { getLang } from "./i18n";
+import { BookTextIcon, CloseIcon, MoonIcon, PauseIcon, PlayIcon, SunIcon } from "./Icons";
 import "./ReaderView.css";
 
 // Chế độ đọc (Reader Mode): trích xuất nội dung bài viết từ trang web,
@@ -21,7 +22,59 @@ export default function ReaderView({ url, title, onClose }: Props) {
   const [error, setError] = useState("");
   const [fontSize, setFontSize] = useState(18);
   const [theme, setTheme] = useState<"sepia" | "light" | "dark">("sepia");
+  const [speaking, setSpeaking] = useState(false);
+  const [rate, setRate] = useState(1);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Đọc to bằng giọng có sẵn của Windows (Web Speech API, không tải mạng).
+  // Chia bài thành đoạn ~240 ký tự: câu quá dài bị một số giọng đọc cắt cụt,
+  // và chia đoạn cũng làm nút Dừng phản hồi nhanh hơn.
+  const speakAt = (speed: number) => {
+    if (!("speechSynthesis" in window)) return;
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const text = (containerRef.current?.innerText ?? "").replace(/\s+/g, " ").trim();
+    if (!text) return;
+    const parts: string[] = [];
+    let buf = "";
+    for (const sentence of text.match(/[^.!?…]+[.!?…]*\s*/g) ?? [text]) {
+      if ((buf + sentence).length > 240) {
+        if (buf) parts.push(buf);
+        buf = sentence;
+      } else {
+        buf += sentence;
+      }
+    }
+    if (buf) parts.push(buf);
+    parts.forEach((part, i) => {
+      const utter = new SpeechSynthesisUtterance(part);
+      utter.lang = en ? "en-US" : "vi-VN";
+      utter.rate = speed;
+      if (i === parts.length - 1) utter.onend = () => setSpeaking(false);
+      utter.onerror = () => {
+        if (i === parts.length - 1) setSpeaking(false);
+      };
+      synth.speak(utter);
+    });
+    setSpeaking(true);
+  };
+
+  const toggleSpeak = () => {
+    if (!("speechSynthesis" in window)) return;
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+    speakAt(rate);
+  };
+
+  // Rời chế độ đọc thì tắt giọng, tránh đọc tiếp trong nền.
+  useEffect(() => {
+    return () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -88,7 +141,7 @@ export default function ReaderView({ url, title, onClose }: Props) {
           <header className="rv-head">
             <h2>{pageTitle}</h2>
             <button className="rv-close" onClick={onClose} aria-label={en ? "Close" : "Đóng"}>
-              ✕
+              <CloseIcon />
             </button>
           </header>
           <div className="rv-body">
@@ -109,25 +162,51 @@ export default function ReaderView({ url, title, onClose }: Props) {
           <h2>{pageTitle}</h2>
           <div className="rv-controls">
             <button
+              className={`rv-btn${speaking ? " on" : ""}`}
+              onClick={toggleSpeak}
+              title={en ? "Read aloud" : "Đọc to"}
+              aria-label={en ? "Read aloud" : "Đọc to"}
+            >
+              {speaking ? <PauseIcon /> : <PlayIcon />}
+            </button>
+            <select
+              className="rv-rate"
+              value={rate}
+              title={en ? "Reading speed" : "Tốc độ đọc"}
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                setRate(next);
+                // Đang đọc thì đổi tốc độ ngay, không bắt bấm lại.
+                if (speaking) speakAt(next);
+              }}
+            >
+              <option value={0.8}>0.8×</option>
+              <option value={1}>1×</option>
+              <option value={1.25}>1.25×</option>
+              <option value={1.5}>1.5×</option>
+              <option value={2}>2×</option>
+            </select>
+            <span className="rv-sep" />
+            <button
               className={`rv-btn${theme === "sepia" ? " on" : ""}`}
               onClick={() => setTheme("sepia")}
               title={en ? "Sepia" : "Nền kem"}
             >
-              ☕
+              <BookTextIcon />
             </button>
             <button
               className={`rv-btn${theme === "light" ? " on" : ""}`}
               onClick={() => setTheme("light")}
               title={en ? "Light" : "Sáng"}
             >
-              ☀
+              <SunIcon />
             </button>
             <button
               className={`rv-btn${theme === "dark" ? " on" : ""}`}
               onClick={() => setTheme("dark")}
               title={en ? "Dark" : "Tối"}
             >
-              🌙
+              <MoonIcon />
             </button>
             <button className="rv-btn" onClick={() => changeFontSize(-1)} title="A-">
               A⁻
@@ -137,7 +216,7 @@ export default function ReaderView({ url, title, onClose }: Props) {
               A⁺
             </button>
             <button className="rv-close" onClick={onClose} aria-label={en ? "Close" : "Đóng"}>
-              ✕
+              <CloseIcon />
             </button>
           </div>
         </header>

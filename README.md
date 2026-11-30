@@ -37,9 +37,13 @@
 |---|---|
 | ![Khay chặn quảng cáo](docs/screenshots/adblock.png) | ![Giao diện tối](docs/screenshots/dark-mode.png) |
 
-| 7. Tab dọc |
+| 7. Tab dọc | 8. Bảng tiện ích (Ctrl+Shift+U) |
+|---|---|
+| ![Tab dọc](docs/screenshots/vertical-tabs.png) | ![Bảng tiện ích](docs/screenshots/tools.png) |
+
+| 9. Chế độ đọc, đọc to bằng giọng Windows |
 |---|
-| ![Tab dọc](docs/screenshots/vertical-tabs.png) |
+| ![Chế độ đọc](docs/screenshots/reader.png) |
 
 Ảnh do workflow `screenshots.yml` chụp tự động từ `preview.html` bằng đúng React/CSS của ứng dụng (xem [scripts/capture-screens.mjs](scripts/capture-screens.mjs)) — không phải mockup.
 

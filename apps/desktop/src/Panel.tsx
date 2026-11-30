@@ -32,6 +32,7 @@ import {
   StarIcon,
   TrashIcon,
   UserIcon,
+  WrenchIcon,
 } from "./Icons";
 
 interface Bookmark {
@@ -102,6 +103,8 @@ export interface MenuActions {
   onOpenQRCode: () => void;
   /** Mở Color Picker (Ctrl+Shift+C). */
   onOpenColorPicker: () => void;
+  /** Mở bảng Tiện ích (Ctrl+Shift+U). */
+  onOpenTools: () => void;
   onBookmark: (url: string, title: string) => void;
   onZoom: (percent: number) => void;
   onVertical: (vertical: boolean) => void;
@@ -797,6 +800,15 @@ export default function Panel({
               onClose();
             }}
           />
+          <MenuItem
+            icon={<WrenchIcon />}
+            label={t("menu.tools")}
+            shortcut="Ctrl+Shift+U"
+            onClick={() => {
+              menu?.onOpenTools();
+              onClose();
+            }}
+          />
           <button
             type="button"
             className={`menu-row${privateMode ? " on" : ""}`}
@@ -806,7 +818,7 @@ export default function Panel({
             }}
           >
             <GlassesIcon />
-            <span className="menu-label">{t("bar.privateToggle")}</span>
+            <span className="menu-label">{t("menu.private")}</span>
             <kbd className="menu-key">Ctrl+Shift+N</kbd>
           </button>
           <div className="menu-sep" />

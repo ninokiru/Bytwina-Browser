@@ -28,12 +28,14 @@
   --text: #171e29;
   --muted: #5b6472;
   /* 4.6:1 trên nền trắng — đủ WCAG AA cho chữ thường (trước là #8a93a0 ≈ 3.1:1). */
-  --faint: #6b7480;
+  /* 4,76:1 trên nền xám (trước 4,29:1, dưới ngưỡng 4,5 cho chữ phụ). */
+  --faint: #646d78;
   --accent: #0b57d0;
   --accent-2: #1a73e8;
   --accent-soft: rgba(11, 87, 208, 0.1);
   --accent-text: #ffffff;
-  --brand: #10b981;
+  /* 3,8:1 trên trắng: ổ khoá HTTPS và dấu ✓ đạt ngưỡng 3:1 cho biểu tượng. */
+  --brand: #059669;
   --success: #10b981;
   --warning: #f59e0b;
   --danger: #dc2626;
@@ -583,7 +585,9 @@ button:disabled {
 }
 
 .tab:hover .tab-btn,
-.tab.active .tab-btn {
+.tab.active .tab-btn,
+/* Tab tới bằng bàn phím: nút đóng/ghim phải hiện, nếu không thì không bấm được. */
+.tab-btn:focus-visible {
   opacity: 1;
 }
 
@@ -683,6 +687,9 @@ button:disabled {
 .menu-list {
   display: grid;
   gap: 4px;
+  /* Cột co được: mặc định track "auto" lấy min-content của hàng, mà nhãn menu
+     là white-space: nowrap nên hàng dài đẩy phím tắt ra ngoài bảng. */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .menu-row {
@@ -695,7 +702,7 @@ button:disabled {
   padding: 7px 12px;
   border-radius: var(--radius-sm);
   text-align: left;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text);
   background: transparent;
   transition: background 0.15s ease;
@@ -704,6 +711,10 @@ button:disabled {
 
 .menu-row:hover {
   background: var(--surface-2);
+}
+
+.menu-row:active {
+  background: var(--surface-3);
 }
 
 .menu-row svg {
@@ -739,7 +750,7 @@ button:disabled {
   border: 0;
   background: transparent;
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--faint);
 }
 
@@ -885,6 +896,10 @@ button:disabled {
 
 .omni-dropdown-item:hover {
   background: var(--hover);
+}
+
+.omni-dropdown-item:active {
+  background: var(--surface-3);
 }
 
 .omni-dropdown-item.calc {
@@ -1242,6 +1257,18 @@ button:disabled {
   color: var(--accent);
 }
 
+/* Mức thu phóng khi khác 100%: chip chữ thay cho icon, bấm để về 100%. */
+.omni-chip.zoom {
+  width: auto;
+  padding: 0 7px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--radius-full);
+}
+
 .omni-chip svg {
   width: 17px;
   height: 17px;
@@ -1428,7 +1455,8 @@ button:disabled {
 /* Menu ⋮ gọn như menu trình duyệt (Chrome ~300px), không cần bề rộng 430px
    của bảng danh sách. */
 .panel-menu {
-  width: min(340px, 100%);
+  /* 360px: nhãn dài nhất ở 14px (Chế độ riêng tư…) cần 215px + icon + phím tắt. */
+  width: min(360px, 100%);
   margin-top: 8px;
   /* Trừ đúng phần margin-top: trước đây 100% + 8px vượt khung nên hàng cuối
      của menu bị cắt ngang ở đáy cửa sổ. */
@@ -1922,7 +1950,8 @@ button:disabled {
 }
 
 .hint.ok {
-  color: #16a34a;
+  /* 15803d: 4,55:1 trên trắng; #16a34a ở 11,5px chỉ 3,3:1. */
+  color: #15803d;
 }
 
 :root[data-theme="dark"] .hint.ok {
@@ -2007,6 +2036,10 @@ button:disabled {
 .settings-nav-item:hover {
   background: var(--surface-3);
   color: var(--text);
+}
+
+.settings-nav-item:active {
+  background: var(--surface-3);
 }
 
 /* Mục đang chọn theo Fluent: nền nhấn nhạt, chữ nhấn, dải 3px bên trái.
@@ -2678,7 +2711,9 @@ input[type="checkbox"]:checked::after {
   height: 26px;
   padding: 0 10px;
   border-radius: var(--radius-full);
-  background: var(--surface-3);
+  /* Nền mặc định nhạt hơn hover; trước đây cả hai đều --surface-3 nên rê vào
+     gần như không thấy đổi. */
+  background: var(--surface-2);
   color: var(--muted);
   font-size: 11px;
 }

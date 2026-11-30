@@ -17,6 +17,7 @@ export type PaletteAction =
   | "bookmarks"
   | "downloads"
   | "toggleVertical"
+  | "tools"
   | "reload";
 
 type Lang = "vi" | "en";
@@ -54,6 +55,7 @@ const TEXT: Record<
       bookmarks: "Mở dấu trang",
       downloads: "Mở tải xuống",
       toggleVertical: "Bật/tắt tab dọc",
+      tools: "Mở bảng tiện ích",
       reload: "Tải lại trang",
     },
   },
@@ -76,6 +78,7 @@ const TEXT: Record<
       bookmarks: "Open bookmarks",
       downloads: "Open downloads",
       toggleVertical: "Toggle vertical tabs",
+      tools: "Open the tools panel",
       reload: "Reload page",
     },
   },
@@ -88,6 +91,7 @@ const ACTION_ORDER: PaletteAction[] = [
   "bookmark",
   "togglePrivate",
   "toggleVertical",
+  "tools",
   "settings",
   "history",
   "bookmarks",

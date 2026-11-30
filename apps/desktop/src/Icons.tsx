@@ -72,6 +72,38 @@ export const FileTextIcon = (p: Props) => (
   </Icon>
 );
 
+export const SunIcon = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7 4.9 19.1" />
+  </Icon>
+);
+
+export const MoonIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+  </Icon>
+);
+
+export const PlayIcon = (p: Props) => (
+  <Icon {...p}>
+    <polygon points="6 4 20 12 6 20 6 4" />
+  </Icon>
+);
+
+export const PauseIcon = (p: Props) => (
+  <Icon {...p}>
+    <rect x="7" y="4" width="3.4" height="16" rx="1" />
+    <rect x="13.6" y="4" width="3.4" height="16" rx="1" />
+  </Icon>
+);
+
+export const WrenchIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z" />
+  </Icon>
+);
+
 export const FolderIcon = (p: Props) => (
   <Icon {...p}>
     <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />

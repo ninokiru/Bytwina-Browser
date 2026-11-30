@@ -35,6 +35,9 @@ const shots = [
   // Kho mật khẩu không có bảng riêng (PanelKind không có "passwords"); mục mật
   // khẩu nằm trong Cài đặt nên ảnh cũ chỉ là ảnh menu ⋮ trùng lặp.
   { name: "adblock", query: "onboarded=1&panel=shield&theme=light" },
+  // Bảng Tiện ích mở bằng Ctrl+Shift+U; preview.tsx phát lại tổ hợp đó khi panel=tools.
+  { name: "tools", query: "onboarded=1&panel=tools&theme=light" },
+  { name: "reader", query: "onboarded=1&panel=reader&theme=light" },
 ];
 
 async function findBrowser() {
