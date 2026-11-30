@@ -15,8 +15,9 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   cụ thể: workflow tự ghi 6 chỗ version, commit `chore(release): vX.Y.Z` rồi build đúng
   commit đó. Đã chạy thật trên GitHub Actions: bản lớn đầu tiên `v0.0.1-3011260644`
   (30/11/2026 06:44) ra đời từ một lần đẩy lên `main`, đủ bộ cài NSIS + `SHA256SUMS.txt`
-  (chưa có `latest.json` vì chưa đặt secret ký cập nhật). Nhánh **bản nhỏ** mới kiểm bằng
-  mô phỏng cục bộ, CHƯA chạy trên Actions.
+  (chưa có `latest.json` vì chưa đặt secret ký cập nhật). Nhánh **bản nhỏ** cũng đã chạy
+  thật: `v0.0.1-3011261123` (30/11/2026 11:23) ra dạng prerelease và không lấy mất vị trí
+  "latest" của bản lớn.
 - **Tắt/bật từng danh sách chặn quảng cáo**: Cài đặt → Chặn quảng cáo liệt kê từng
   danh sách với ô chọn; tắt một danh sách thì engine dựng lại không có nó (file vẫn
   nằm trên đĩa và vẫn hiện trong danh sách để bật lại). Luật riêng custom.txt không
