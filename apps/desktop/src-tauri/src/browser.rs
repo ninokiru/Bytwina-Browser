@@ -1812,10 +1812,11 @@ mod tests {
         s.go_blank(id);
         let snap = s.snapshot();
         assert_eq!(snap.tabs[0].url, "about:blank");
-        assert_eq!(s.back_target(id).as_deref(), Some("https://one.test/"));
         // Sự kiện "tải xong" muộn của trang cũ không được kéo URL trở lại.
         s.record_loaded(id, "https://one.test/");
         assert_eq!(s.snapshot().tabs[0].url, "about:blank");
+        // Nhưng nút Back vẫn quay lại được trang vừa xem.
+        assert_eq!(s.back_target(id).as_deref(), Some("https://one.test/"));
     }
 
     #[test]
