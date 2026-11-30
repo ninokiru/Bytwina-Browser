@@ -74,9 +74,20 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 ### Sửa
 - **Bấm khiên chặn quảng cáo là cả cửa sổ trắng**: bảng khiên nằm trong danh sách
   lớp phủ nên mở nó là ẩn webview trang, mà webview thanh công cụ lại đục hoàn toàn
-  (đặt `height: 100vh`), nên dưới navbar chỉ còn nền trắng. Nay bảng khiên mở thành
-  "khay" ngay dưới navbar: chiều cao thẻ được đo từ DOM rồi báo cho Rust qua
-  `toolbar_extra`, trang dịch xuống thay vì biến mất; bấm ra ngoài hoặc Esc để đóng.
+  (đặt `height: 100vh`), nên dưới navbar chỉ còn nền trắng. Nay thông tin khiên mở
+  thành một **hàng ngang đầy bề rộng** ngay dưới navbar (dưới thanh dấu trang nếu
+  thanh đó đang hiện): chiều cao hàng được đo từ DOM rồi báo cho Rust qua
+  `toolbar_extra`, trang dịch xuống thay vì biến mất. Hàng chỉ cao 64px nên không
+  chiếm chỗ như hộp nổi cũ, và nó tự nới thêm khi có lời hỏi quyền.
+- **Tab ghim chỉ còn một vệt màu**: tab ghim 44px vẫn giữ nút ghim/đóng trong bố cục
+  (chỉ ẩn nhãn) nên nội dung rộng hơn tab, favicon bị đẩy ra ngoài và `overflow:
+  hidden` cắt lại thành một vệt 4px bên phải. Nay tab ghim bỏ hẳn hai nút, đệm 0 và
+  canh giữa favicon.
+- **Quầng xanh đậm quanh ô địa chỉ và ô tìm của tab mới**: `Polish.css` (nạp sau
+  `styles.css` vì App import nó) đặt lại `box-shadow: 0 0 0 3px var(--ring)` với
+  alpha 0.65, đè mất kiểu quầng nhẹ; đã bỏ các khai báo trùng đó.
+- **Thẻ tải xuống đè lên bảng đang mở**: lớp phủ bảng có `z-index: 40` trong khi thẻ
+  tải xuống là 100; nay lớp phủ 110 (vẫn dưới hộp hỏi HTTP 130).
 - **Giao diện chữ nhỏ, icon lệch cỡ**: thang chữ gom về Body 14/20 (trước 13px rời
   rạc), Segoe UI Variable đứng đầu font stack (Inter không được bundle nên trước đây
   mỗi máy một khác), bỏ các weight 550/650/750 (Segoe giả đậm), nhãn tab 12.5px,

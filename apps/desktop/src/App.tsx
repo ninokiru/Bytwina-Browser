@@ -52,9 +52,9 @@ const DEFAULT_HOME = "https://example.com/";
 // trong browser.rs và --toolbar-h/--bm-bar-h trong styles.css.
 const TOOLBAR_BASE_H = 96;
 const BOOKMARKS_BAR_H = 34;
-// Chiều cao tối thiểu của khay bộ chặn quảng cáo; chiều cao thật được đo từ DOM
-// (thẻ đổi chiều cao khi có/không có lời hỏi quyền) rồi báo cho backend.
-const ADBLOCK_PANEL_MIN_H = 240;
+// Chiều cao dự phòng của khay bộ chặn quảng cáo cho khung hình đầu tiên; chiều
+// cao thật được đo từ DOM (khay cao thêm khi có lời hỏi quyền) rồi báo backend.
+const ADBLOCK_PANEL_MIN_H = 64;
 // Thời gian giữ bảng lại cho animation thoát; phải khớp `panel-out`/`scrim-out`
 // trong styles.css.
 const PANEL_EXIT_MS = 140;
@@ -217,8 +217,9 @@ export default function App() {
       setShieldBottom(0);
       return;
     }
-    const measure = () =>
-      setShieldBottom(Math.ceil(el.getBoundingClientRect().bottom) + 10);
+    // Khay là một hàng sát ngay dưới navbar (không còn hộp nổi), nên mép dưới
+    // của nó chính là chỗ trang bắt đầu — không cộng thêm đệm.
+    const measure = () => setShieldBottom(Math.ceil(el.getBoundingClientRect().bottom));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -227,7 +228,6 @@ export default function App() {
 
   useEffect(() => {
     const bmExtra = bmBarVisible ? BOOKMARKS_BAR_H : 0;
-    // Khay phải chừa chỗ cho cả thẻ lẫn 10px đệm dưới đáy thẻ.
     const panelExtra = shieldPanelOpen
       ? Math.max(ADBLOCK_PANEL_MIN_H, shieldBottom - TOOLBAR_BASE_H)
       : 0;
@@ -1381,67 +1381,6 @@ export default function App() {
               </span>
             )}
           </button>
-          {shieldPanelOpen && (
-            // Nền tàng cho khay: bấm ra ngoài thẻ (kể cả lên dải tab) là đóng.
-            <div
-              className="adblock-backdrop"
-              onMouseDown={() => setShieldPanelOpen(false)}
-            />
-          )}
-          {shieldPanelOpen && (
-            <section
-              ref={shieldPanelRef}
-              className="adblock-popover"
-              role="dialog"
-              aria-label={t("shield.panelTitle")}
-            >
-              <div className="adblock-popover-head">
-                <span className="adblock-popover-icon"><ShieldIcon /></span>
-                <div className="adblock-popover-title">
-                  <strong>{t("shield.panelTitle")}</strong>
-                  <small>{shieldOff ? t("shield.disabledStatus") : t("shield.enabledStatus")}</small>
-                </div>
-                <button type="button" className="adblock-popover-close" aria-label={t("shield.close")} onClick={() => setShieldPanelOpen(false)}>
-                  <CloseIcon />
-                </button>
-              </div>
-              {prompts[0] && (
-                <PermissionPrompt
-                  key={prompts[0].id}
-                  prompt={prompts[0]}
-                  onDone={() => {
-                    setPrompts((list) => list.slice(1));
-                    // Hết lời hỏi thì đóng bong bóng luôn: trang nội dung trở
-                    // lại (bong bóng mở là ẩn webview nội dung).
-                    if (prompts.length <= 1) setShieldPanelOpen(false);
-                  }}
-                />
-              )}
-              <div className="adblock-stats">
-                <div className="adblock-stat current">
-                  <strong aria-live="polite">{adblockCounts.page.toLocaleString()}</strong>
-                  <span>{t("shield.pageCount")}</span>
-                </div>
-                <div className="adblock-stat">
-                  <strong>{adblockCounts.total.toLocaleString()}</strong>
-                  <span>{t("shield.totalCount")}</span>
-                </div>
-              </div>
-              <div className="adblock-popover-footer">
-                <span>{hostOf(active?.url ?? "")}</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={!shieldOff}
-                  aria-label={shieldOff ? t("shield.toggleOn") : t("shield.toggleOff")}
-                  className={`adblock-switch${shieldOff ? " off" : ""}`}
-                  onClick={toggleShield}
-                >
-                  <span />
-                </button>
-              </div>
-            </section>
-          )}
           {active?.loading && <span className="omni-spinner" />}
         </div>
 
@@ -1511,6 +1450,69 @@ export default function App() {
             )
           }
         />
+      )}
+
+      {/* Khay chặn quảng cáo: một hàng riêng dưới navbar. Không phải lớp phủ —
+          webview thanh công cụ cao thêm đúng chiều cao hàng này (đo từ DOM) và
+          trang dịch xuống, nên bấm khiên không còn làm cả cửa sổ trắng. */}
+      {shieldPanelOpen && (
+        <section
+          ref={shieldPanelRef}
+          className="adblock-shelf"
+          role="dialog"
+          aria-label={t("shield.panelTitle")}
+        >
+          <div className="adblock-shelf-row">
+          <span className="adblock-shelf-icon">
+            <ShieldIcon />
+          </span>
+          <div className="adblock-shelf-title">
+            <strong>{t("shield.panelTitle")}</strong>
+            <small>
+              {shieldOff ? t("shield.disabledStatus") : t("shield.enabledStatus")} ·{" "}
+              {hostOf(active?.url ?? "")}
+            </small>
+          </div>
+          <div className="adblock-shelf-stats">
+            <span>
+              <b aria-live="polite">{adblockCounts.page.toLocaleString()}</b>
+              {t("shield.pageCount")}
+            </span>
+            <span>
+              <b>{adblockCounts.total.toLocaleString()}</b>
+              {t("shield.totalCount")}
+            </span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!shieldOff}
+            aria-label={shieldOff ? t("shield.toggleOn") : t("shield.toggleOff")}
+            className={`adblock-switch${shieldOff ? " off" : ""}`}
+            onClick={toggleShield}
+          >
+            <span />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={t("shield.close")}
+            onClick={() => setShieldPanelOpen(false)}
+          >
+            <CloseIcon />
+          </button>
+          </div>
+          {prompts[0] && (
+            <PermissionPrompt
+              key={prompts[0].id}
+              prompt={prompts[0]}
+              onDone={() => {
+                setPrompts((list) => list.slice(1));
+                if (prompts.length <= 1) setShieldPanelOpen(false);
+              }}
+            />
+          )}
+        </section>
       )}
 
       {tabMenu &&

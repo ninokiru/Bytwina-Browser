@@ -468,7 +468,8 @@ button:disabled {
 
 :root[data-theme="dark"] .tab.active,
 :root[data-theme="dark"] .tab.active:hover {
-  border-color: var(--accent);
+  /* Chủ đề tối: viền trung tính sáng hơn nền, không viền xanh như trước. */
+  border-color: var(--border-strong);
   box-shadow: var(--shadow-md);
 }
 
@@ -499,9 +500,16 @@ button:disabled {
   min-width: 44px;
   max-width: 44px;
   flex: 0 0 auto;
-  padding: 0 8px;
-  gap: 6px;
+  /* Không còn nút nào trong tab ghim, nên đệm 0 và canh giữa: trước đây vẫn giữ
+     nút ghim/đóng trong layout (chỉ ẩn nhãn) nên nội dung rộng hơn tab, favicon
+     bị đẩy ra ngoài và overflow:hidden cắt lại chỉ còn một vệt màu. */
+  padding: 0;
+  gap: 0;
   justify-content: center;
+}
+
+.tab.pinned .tab-btn {
+  display: none;
 }
 
 /* Tab ghim chỉ hiện favicon; nút ghim/đóng hiện khi rê. */
@@ -979,38 +987,74 @@ button:disabled {
 
 .omni-chip.shield.off .shield-count { color: var(--muted); background: var(--surface-3); }
 
-.adblock-popover {
-  position: absolute;
-  z-index: 90;
-  top: calc(100% + 10px);
-  right: 8px;
-  width: min(356px, calc(100vw - 32px));
-  padding: 14px 16px 12px;
+/* Khay chặn quảng cáo: một hàng ngang dưới navbar (không phải hộp nổi).
+   Webview toolbar cao thêm đúng hàng này nên trang bị đẩy xuống, không bị ẩn. */
+/* Hàng trên cao 64px; khi có lời hỏi quyền thì thêm thẻ quyền bên dưới và
+   ResizeObserver trong App.tsx tự nới chiều cao webview theo. */
+.adblock-shelf {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 10px;
+  padding: 15px 12px 15px 16px;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: 0 10px 28px rgba(23, 30, 41, 0.14), 0 1px 3px rgba(23, 30, 41, 0.08);
+  border-bottom: 1px solid var(--border);
   animation: adblock-pop-in 0.16s ease-out;
 }
 
-/* Nền bắt cú bấm ra ngoài: khay mở rộng nên phần dưới navbar là của webview
-   toolbar, bấm vào đó (hoặc dải tab) là đóng thẻ. */
-.adblock-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 88;
+.adblock-shelf-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 34px;
 }
 
-.adblock-popover-head { display: flex; align-items: center; gap: 11px; }
-.adblock-popover-icon { display: grid; width: 36px; height: 36px; flex: none; place-items: center; color: var(--accent); background: var(--accent-soft); border-radius: 11px; }
-.adblock-popover-icon svg { width: 20px; height: 20px; }
-.adblock-popover-title { display: grid; min-width: 0; flex: 1; gap: 3px; }
-.adblock-popover-title strong { font-size: 14px; font-weight: 600; }
-.adblock-popover-title small { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.adblock-popover-close { display: grid; width: 28px; height: 28px; flex: none; place-items: center; color: var(--muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; }
-.adblock-popover-close:hover { color: var(--text); background: var(--surface-2); }
-.adblock-popover-close svg { width: 16px; height: 16px; }
+.adblock-shelf-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 10px;
+}
+
+.adblock-shelf-icon svg { width: 19px; height: 19px; }
+
+.adblock-shelf-title { display: grid; min-width: 0; gap: 1px; }
+.adblock-shelf-title strong { font-size: 13.5px; font-weight: 600; }
+.adblock-shelf-title small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adblock-shelf-stats {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-left: auto;
+}
+
+.adblock-shelf-stats span {
+  display: grid;
+  gap: 1px;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.adblock-shelf-stats b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
 
 /* Lời hỏi quyền nằm ngay trong bong bóng thông tin trang, trên phần thống kê. */
 .perm-card {
@@ -1312,7 +1356,8 @@ button:disabled {
   right: 0;
   bottom: 0;
   left: 0;
-  z-index: 40;
+  /* Trên .dl-overlay (100): trước đây thẻ tải xuống nằm đè lên bảng đang mở. */
+  z-index: 110;
   display: flex;
   justify-content: flex-end;
   align-items: flex-start;
@@ -2545,7 +2590,8 @@ input[type="checkbox"]:checked::after {
 
 .ntp-search:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow-sm);
+  /* Viền 1px + quầng nhẹ; trước đây quầng 4px đặc quá nặng cho một ô rộng 660px. */
+  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.16), var(--shadow-sm);
   background: var(--surface);
 }
 

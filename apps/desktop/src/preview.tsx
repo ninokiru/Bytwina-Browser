@@ -434,10 +434,14 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
 
 if (panel) {
   // Nút mở bảng mang data-panel; bảng nằm sau menu ⋮ thì mở menu trước.
+  // Bảng khiên chặn quảng cáo không phải bảng phụ mà là khay dưới navbar,
+  // mở bằng chính nút khiên trên omnibox.
+  const selector =
+    panel === "shield" ? ".omni-chip.shield" : `[data-panel="${panel}"]`;
   let tries = 0;
   let menuOpened = false;
   const timer = setInterval(() => {
-    const target = document.querySelector<HTMLElement>(`[data-panel="${panel}"]`);
+    const target = document.querySelector<HTMLElement>(selector);
     if (target) {
       target.click();
       clearInterval(timer);
