@@ -12,6 +12,26 @@ use crate::tabs::{HistoryEntry, StatePayload, TabInfo};
 
 pub const TOOLBAR_HEIGHT: f64 = 96.0;
 
+/// Chiều cao cộng thêm của thanh công cụ (px logic), ví dụ hàng thanh dấu trang.
+/// Rust không biết giao diện đang hiện gì, nên toolbar gửi số này qua lệnh
+/// `toolbar_extra`; vùng nội dung dịch xuống đúng bằng số đó.
+static TOOLBAR_EXTRA: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+pub fn set_toolbar_extra(px: f64) {
+    // Giá trị từ IPC: chặn số vô lý để bố cục không bị đẩy ra ngoài cửa sổ.
+    let px = if px.is_finite() { px.clamp(0.0, 200.0) } else { 0.0 };
+    TOOLBAR_EXTRA.store(px.to_bits(), std::sync::atomic::Ordering::SeqCst);
+}
+
+pub fn toolbar_extra() -> f64 {
+    f64::from_bits(TOOLBAR_EXTRA.load(std::sync::atomic::Ordering::SeqCst))
+}
+
+/// Chiều cao thật của thanh công cụ ở bố cục ngang (đã cộng thanh dấu trang).
+fn toolbar_height() -> f64 {
+    TOOLBAR_HEIGHT + toolbar_extra()
+}
+
 /// Bề rộng cột bên trái khi bật tab dọc (toolbar thành cột, nội dung dịch sang phải).
 pub const SIDEBAR_WIDTH: f64 = 260.0;
 
@@ -47,7 +67,7 @@ pub fn is_focus_mode() -> bool {
 }
 
 /// Hình học lần bố trí gần nhất (rộng, cao, chế độ phủ) để bỏ sự kiện resize trùng.
-static LAST_LAYOUT: Mutex<Option<(u64, u64, bool)>> = Mutex::new(None);
+static LAST_LAYOUT: Mutex<Option<(u64, u64, bool, u64)>> = Mutex::new(None);
 
 /// Chuỗi mô tả phiên đã ghi lần cuối, để vòng tự động lưu bỏ qua khi không có gì thay đổi.
 static LAST_SESSION_SIGNATURE: Mutex<Option<String>> = Mutex::new(None);
@@ -69,7 +89,7 @@ pub fn toolbar_size_for(window_width: f64, window_height: f64) -> LogicalSize<f6
     } else if is_vertical() {
         LogicalSize::new(SIDEBAR_WIDTH.min(window_width), window_height)
     } else {
-        LogicalSize::new(window_width, TOOLBAR_HEIGHT)
+        LogicalSize::new(window_width, toolbar_height())
     }
 }
 
@@ -80,7 +100,8 @@ fn content_area(w: f64, h: f64) -> (f64, f64, f64, f64) {
     } else if is_vertical() {
         (SIDEBAR_WIDTH, 0.0, (w - SIDEBAR_WIDTH).max(0.0), h)
     } else {
-        (0.0, TOOLBAR_HEIGHT, w, (h - TOOLBAR_HEIGHT).max(0.0))
+        let top = toolbar_height();
+        (0.0, top, w, (h - top).max(0.0))
     }
 }
 const MAX_HISTORY: usize = 50;
@@ -96,6 +117,13 @@ pub struct ClosedTab {
 
 /// URL trung gian khi lazy-create tab; webview thật chỉ nạp trang khi tab được kích hoạt.
 const BLANK_URL: &str = "about:blank";
+
+/// Trang nội bộ (bytwina://) và URL không phải web không vào lịch sử: trước đây
+/// mỗi tab mới lại thêm một mục "about:blank" và trang Cài đặt cũng bị ghi.
+fn records_history(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    lower.starts_with("http://") || lower.starts_with("https://")
+}
 
 struct Inner {
     tabs: Vec<Tab>,
@@ -1275,7 +1303,12 @@ pub fn layout(app: &AppHandle, state: &BrowserState) {
     // tránh gọi COM thừa cho từng tab.
     let mode = PANEL_OPEN.load(std::sync::atomic::Ordering::Relaxed)
         || TOOLBAR_FULL.load(std::sync::atomic::Ordering::Relaxed);
-    let key = (size.width.to_bits(), size.height.to_bits(), mode);
+    let key = (
+        size.width.to_bits(),
+        size.height.to_bits(),
+        mode,
+        toolbar_extra().to_bits(),
+    );
     if LAST_LAYOUT.lock().map(|g| *g == Some(key)).unwrap_or(false) {
         return;
     }
@@ -1352,6 +1385,7 @@ pub fn on_page_load<R: tauri::Runtime>(
                 .try_state::<crate::db::DbState>()
                 .and_then(|d| d.0.clone())
                 .filter(|_| !state.is_private())
+                .filter(|_| records_history(u))
             {
                 let title = state.title_of(id);
                 let url = url.as_str().to_string();

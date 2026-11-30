@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cmd } from "./tabs";
 import { getLang } from "./i18n";
 import "./FindBar.css";
@@ -16,6 +16,13 @@ export default function FindBar({ tabId, onClose }: Props) {
   const [text, setText] = useState("");
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [error, setError] = useState("");
+  // Ô tìm phải nhận focus ngay khi thanh mở. Trước đây không có autoFocus nên
+  // gõ ngay sau Ctrl+F thì ký tự rơi vào trang web, ô tìm vẫn rỗng.
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, []);
 
   const doFind = async (forward: boolean) => {
     if (!text.trim() || tabId == null) return;
@@ -75,8 +82,10 @@ export default function FindBar({ tabId, onClose }: Props) {
     <div className="findbar" role="dialog" aria-modal="true" aria-label={en ? "Find on page" : "Tìm trong trang"}>
       <div className="findbar-inner">
         <input
+          ref={inputRef}
           className="find-input"
           type="search"
+          autoFocus
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={en ? "Find on page…" : "Tìm trong trang…"}
@@ -108,7 +117,17 @@ export default function FindBar({ tabId, onClose }: Props) {
           >
             ▼
           </button>
-          <button className="find-btn find-close" onClick={() => void doClear()} onMouseDown={(e) => e.preventDefault()} title={en ? "Close" : "Đóng"}>
+          <button
+            className="find-btn find-close"
+            onClick={() => {
+              // Nút ✕ phải đóng thanh tìm; trước đây chỉ xóa tô sáng nên thanh
+              // vẫn nằm đó và phải bấm Esc thêm lần nữa.
+              doClear();
+              onClose();
+            }}
+            onMouseDown={(e) => e.preventDefault()}
+            title={en ? "Close" : "Đóng"}
+          >
             ✕
           </button>
         </div>

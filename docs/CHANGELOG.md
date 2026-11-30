@@ -64,6 +64,28 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   runtime.
 
 ### Sửa
+- **Lớp phủ cắt ngang thanh địa chỉ** (bảng nổi, Cài đặt, trang tab mới): cả ba đặt
+  cứng `top: 60px` trong khi thanh công cụ cao 96px, nên 36px dưới của navbar bị
+  phủ mờ và hiện ra như một hàng nút "bóng ma". Nay dùng biến `--toolbar-h`, tự
+  cộng 34px khi có thanh dấu trang.
+- **Thanh dấu trang không bao giờ hiện**: nó nằm trong navbar cao 52px nên bị co về
+  0px, và vùng nội dung luôn bắt đầu ở 96px nên có hiện cũng bị webview trang che.
+  Nay là hàng riêng dưới navbar; toolbar báo độ cao cộng thêm cho Rust qua lệnh mới
+  `toolbar_extra` để vùng nội dung dịch xuống đúng.
+- **Ctrl+F rồi gõ ngay thì chữ rơi vào trang**: ô tìm không nhận focus, nay tự focus
+  và bôi đen sẵn. Nút ✕ của thanh tìm chỉ xóa tô sáng chứ không đóng thanh; nay đóng.
+- **Ctrl+\ không làm gì**: lệnh gửi chính tab đang hoạt động làm ô phải nên backend
+  luôn từ chối. Nay chọn tab kế bên để chia, và tắt chia khi đang chia.
+- **Ctrl+K gõ "dau trang" rồi Enter lại lưu trang**: kết quả chỉ lọc theo thứ tự khai
+  báo, không tính điểm; nay khớp ở đầu từ và vị trí khớp sớm được xếp trước, nên
+  "Mở dấu trang" đứng trên "Lưu trang này vào dấu trang".
+- **Lịch sử đầy mục rỗng**: mỗi tab mới (`about:blank`) và trang `bytwina://` đều
+  được ghi; nay chỉ ghi http/https.
+- **Menu chuột phải trên tab là menu của trang** (Lùi/Làm mới/Lưu thành/In/Kiểm tra):
+  nay có menu riêng của tab — chuyển tới, tải lại, nhân bản, ghim/bỏ ghim, đóng,
+  đóng các tab khác.
+- **Tệp log phình rất nhanh**: mức log mặc định là TRACE; nay bản phát hành ghi từ
+  Warn trở lên, bản debug ghi từ Debug.
 - **Mô tả bản phát hành ghi dung lượng `0 MB`**: bước checksum lấy `.Length` trên chuỗi
   đường dẫn thay vì trên tệp, nên mọi bản đều báo 0 MB. Nay đọc kích thước thật của tệp.
 - **Release đỏ ở bước "Chốt version" dù logic đúng**: GitHub bọc mỗi bước `shell: pwsh`

@@ -215,17 +215,35 @@ export default function CommandPalette({
   }));
 
   const q = fold(query.trim());
-  const match = (it: Item) => !q || fold(it.search).includes(q);
+
+  // Điểm khớp: chỗ xuất hiện càng sớm càng tốt, khớp ở đầu từ được ưu tiên.
+  // Trước đây chỉ lọc nên thứ tự là thứ tự khai báo — gõ "dau trang" hiện
+  // "Lưu trang này vào dấu trang" trước "Mở dấu trang", Enter là lưu nhầm.
+  const score = (it: Item) => {
+    const s = fold(it.search);
+    const at = s.indexOf(q);
+    if (at < 0) return -1;
+    const wordStart = at === 0 || /[\s/:.·—–-]/.test(s[at - 1] ?? "");
+    return at + (wordStart ? 0 : 40);
+  };
+  const pick = (items: Item[]) =>
+    q
+      ? items
+          .map((it) => ({ it, n: score(it) }))
+          .filter((x) => x.n >= 0)
+          .sort((a, b) => a.n - b.n)
+          .map((x) => x.it)
+      : items;
 
   // Không gõ gì: hiện lệnh, tab, và 5 dấu trang đầu. Có gõ: lọc tất cả nguồn.
   const groups: { heading: string; items: Item[] }[] = [
-    { heading: T.gActions, items: actionItems.filter(match) },
-    { heading: T.gTabs, items: tabItems.filter(match) },
+    { heading: T.gActions, items: pick(actionItems) },
+    { heading: T.gTabs, items: pick(tabItems) },
     {
       heading: T.gBookmarks,
-      items: (q ? bookmarkItems.filter(match) : bookmarkItems.slice(0, 5)),
+      items: q ? pick(bookmarkItems) : bookmarkItems.slice(0, 5),
     },
-    { heading: T.gHistory, items: q ? historyItems : [] },
+    { heading: T.gHistory, items: q ? pick(historyItems) : [] },
   ].filter((g) => g.items.length > 0);
 
   const total = groups.reduce((n, g) => n + g.items.length, 0);

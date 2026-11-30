@@ -48,6 +48,10 @@ import {
 } from "./Icons";
 
 const DEFAULT_HOME = "https://example.com/";
+// Chiều cao thanh công cụ dựng sẵn và hàng dấu trang: phải khớp TOOLBAR_HEIGHT
+// trong browser.rs và --toolbar-h/--bm-bar-h trong styles.css.
+const TOOLBAR_BASE_H = 96;
+const BOOKMARKS_BAR_H = 34;
 // Thời gian giữ bảng lại cho animation thoát; phải khớp `panel-out`/`scrim-out`
 // trong styles.css.
 const PANEL_EXIT_MS = 140;
@@ -126,6 +130,13 @@ export default function App() {
   const [colorPicker, setColorPicker] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
   const [showBookmarksBar, setShowBookmarksBar] = useState(true);
+  // Menu chuột phải của tab. Không dùng menu mặc định của WebView2: menu đó của
+  // trang (Lùi/Làm mới/Lưu thành/In/Kiểm tra), không có việc nào của tab.
+  const [tabMenu, setTabMenu] = useState<{
+    x: number;
+    y: number;
+    id: number;
+  } | null>(null);
   const [readerOpen, setReaderOpen] = useState(false);
   const [readerUrl, setReaderUrl] = useState("");
   const [readerTitle, setReaderTitle] = useState("");
@@ -183,6 +194,21 @@ export default function App() {
   // Cài đặt là một tab thật (bytwina://settings) chứ không phải bảng nổi: đóng
   // tab là đóng Cài đặt, chuyển tab là rời Cài đặt.
   const settingsTabActive = active?.url === "bytwina://settings";
+
+  // Thanh dấu trang chỉ hiện khi đang xem một trang thật (không phải tab mới,
+  // không phải bảng nổi). Nó là một hàng riêng dưới navbar nên vùng nội dung
+  // phải bắt đầu thấp hơn 34px; backend chỉnh theo lệnh "toolbar_extra".
+  const bmBarVisible =
+    showBookmarksBar && !showNewTab && panel == null && active != null;
+
+  useEffect(() => {
+    const extra = bmBarVisible ? BOOKMARKS_BAR_H : 0;
+    document.documentElement.style.setProperty(
+      "--toolbar-h",
+      `${TOOLBAR_BASE_H + extra}px`,
+    );
+    void cmd("toolbar_extra", { h: String(extra) }).catch(() => undefined);
+  }, [bmBarVisible]);
 
   // Đồng bộ ô địa chỉ khi tab chuyển trang, trừ khi người dùng đang gõ.
   // Tab mới hiện ô trống (như Chrome) thay vì chuỗi about:blank.
@@ -607,10 +633,27 @@ export default function App() {
         e.stopPropagation();
         if (active) void cmd("webview_view_source", { id: String(active.id) }).catch(() => undefined);
       }
-      // Ctrl+\\: Chia màn hình (toggle split với tab hiện tại)
+      // Ctrl+\\: Chia màn hình với tab kế bên. Bản cũ gửi chính tab đang hoạt
+      // động nên backend luôn từ chối ("tab đang hoạt động không thể là ô phải")
+      // và lời gọi thất bại trong im lặng — bấm không thấy gì xảy ra.
       else if (mod && e.key === "\\") {
         e.preventDefault();
-        if (active) void cmd("split_set", { id: state.splitTab ? "" : String(active.id) });
+        e.stopPropagation();
+        if (state.splitTab != null) {
+          void cmd("split_set", { id: "" }).catch(() => undefined);
+        } else if (active) {
+          const ids = state.tabs.map((tb) => tb.id);
+          const at = ids.indexOf(active.id);
+          const order =
+            at >= 0
+              ? [...ids.slice(at + 1), ...ids.slice(0, at + 1)]
+              : [...ids];
+          const next = order.find((id) => id !== active.id);
+          // Chỉ một tab: không có gì để chia, giữ nguyên bố cục.
+          if (next != null) {
+            void cmd("split_set", { id: String(next) }).catch(() => undefined);
+          }
+        }
       }
       // F1 hoặc Ctrl+/: Bảng phím tắt
       else if (e.key === "F1" || (mod && e.key === "/")) {
@@ -619,7 +662,8 @@ export default function App() {
       }
       // Escape: Đóng bảng phím tắt, panel, QR, Color Picker, FindBar, Reader, hoặc dừng tải
       else if (e.key === "Escape") {
-        if (help) setHelp(false);
+        if (tabMenu) setTabMenu(null);
+        else if (help) setHelp(false);
         else if (viewer) setViewer(false);
         else if (qrUrl) setQrUrl(null);
         else if (colorPicker) setColorPicker(false);
@@ -634,7 +678,7 @@ export default function App() {
     return () => {
       window.removeEventListener("keydown", onKey, { capture: true });
     };
-  }, [state, panel, active, home, zoom, help, viewer]);
+  }, [state, panel, active, home, zoom, help, viewer, tabMenu]);
 
   // Phím tắt bắt từ trang nội dung (Rust chuyển qua browser://key): phát lại như keydown
   // của chính thanh công cụ để mọi nhánh ở trên xử lý giống nhau.
@@ -1012,6 +1056,11 @@ export default function App() {
                 onAuxClick={(e) => {
                   if (e.button === 1) closeTracked(tb);
                 }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setTabMenu({ x: e.clientX, y: e.clientY, id: tb.id });
+                }}
                 title={tb.url}
                 role="tab"
                 aria-selected={isActive}
@@ -1352,11 +1401,6 @@ export default function App() {
           {active?.loading && <span className="omni-spinner" />}
         </div>
 
-        {/* Thanh dấu trang ngay dưới ô địa chỉ (Ctrl+Shift+B để ẩn/hiện). */}
-        {showBookmarksBar && !showNewTab && panel == null && active && (
-          <BookmarksBar onNavigate={(url) => void cmd("navigate", { id: String(active.id), input: url }).catch(() => undefined)} />
-        )}
-
         <label className="group-field" title={t("bar.group")}>
           <TagIcon />
           <input
@@ -1413,6 +1457,127 @@ export default function App() {
           </button>
         </div>
       </div>
+
+      {/* Thanh dấu trang: hàng riêng dưới navbar (Ctrl+Shift+B để ẩn/hiện). */}
+      {bmBarVisible && active && (
+        <BookmarksBar
+          onNavigate={(url) =>
+            void cmd("navigate", { id: String(active.id), input: url }).catch(
+              () => undefined,
+            )
+          }
+        />
+      )}
+
+      {tabMenu &&
+        state.tabs
+          .filter((tb) => tb.id === tabMenu.id)
+          .map((tb) => {
+            const close = () => setTabMenu(null);
+            return (
+              <div
+                key="tab-menu"
+                className="ctx-backdrop"
+                onMouseDown={close}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  close();
+                }}
+              >
+                <div
+                  className="ctx-menu"
+                  role="menu"
+                  aria-label={tabTitle(tb)}
+                  style={{ left: tabMenu.x, top: tabMenu.y }}
+                  onMouseDown={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="ctx-item"
+                    onClick={() => {
+                      close();
+                      void cmd("activate_tab", { id: String(tb.id) }).catch(
+                        () => undefined,
+                      );
+                    }}
+                  >
+                    {t("ctx.activate")}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="ctx-item"
+                    onClick={() => {
+                      close();
+                      void cmd("activate_tab", { id: String(tb.id) })
+                        .then(() => cmd("reload"))
+                        .catch(() => undefined);
+                    }}
+                  >
+                    {t("ctx.reload")}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="ctx-item"
+                    onClick={() => {
+                      close();
+                      void cmd("new_tab", { url: tb.url }).catch(() => undefined);
+                    }}
+                  >
+                    {t("ctx.duplicate")}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="ctx-item"
+                    onClick={() => {
+                      close();
+                      void cmd("pin_tab", {
+                        id: String(tb.id),
+                        on: tb.pinned ? "0" : "1",
+                      }).catch(() => undefined);
+                    }}
+                  >
+                    {tb.pinned ? t("ctx.unpin") : t("ctx.pin")}
+                  </button>
+                  <div className="ctx-sep" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="ctx-item"
+                    onClick={() => {
+                      close();
+                      closeTracked(tb);
+                    }}
+                  >
+                    {t("ctx.close")}
+                  </button>
+                  {state.tabs.length > 1 && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="ctx-item danger"
+                      onClick={async () => {
+                        close();
+                        // Đóng lần lượt: gửi dồn nhiều lệnh cùng lúc thì thứ tự
+                        // đóng không xác định và tab cuối có thể bị tạo lại.
+                        const others = state.tabs.filter((t) => t.id !== tb.id);
+                        for (const other of others) {
+                          await cmd("close_tab", {
+                            id: String(other.id),
+                          }).catch(() => undefined);
+                        }
+                      }}
+                    >
+                      {t("ctx.closeOthers")}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
 
       {showNewTab && (
         <NewTab

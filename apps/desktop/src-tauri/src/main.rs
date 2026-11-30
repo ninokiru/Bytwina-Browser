@@ -54,7 +54,18 @@ fn main() {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_store::Builder::default().build())
-        .plugin(tauri_plugin_log::Builder::new().build())
+        // Mức log: bản phát hành chỉ ghi cảnh báo trở lên. Mặc định cũ là TRACE
+        // nên tệp log phình rất nhanh (thư viện mạng ghi từng lần tải danh sách
+        // lọc) — hàng chục KB mỗi phút mà gần như không có dòng nào hữu ích.
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(if cfg!(debug_assertions) {
+                    log::LevelFilter::Debug
+                } else {
+                    log::LevelFilter::Warn
+                })
+                .build(),
+        )
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_process::init())

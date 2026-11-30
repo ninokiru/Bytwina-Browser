@@ -1017,6 +1017,14 @@ pub async fn browser_command(
             browser::set_panel_open(&app, &state, arg("on")? == "1");
             Ok(Value::Null)
         }
+        // Hàng phụ dưới navbar (thanh dấu trang) cao bao nhiêu px. Toolbar tự
+        // quyết định hiện/ẩn, Rust chỉ cần biết để đẩy vùng nội dung xuống.
+        "toolbar_extra" => {
+            let px = arg("h")?.parse::<f64>().map_err(|_| "h không hợp lệ")?;
+            browser::set_toolbar_extra(px);
+            browser::relayout(&app, &state);
+            Ok(Value::Null)
+        }
         // ===== Bố cục tab, chia màn hình, workspace =====
         "tab_layout" => {
             let vertical = arg("layout")? == "vertical";
