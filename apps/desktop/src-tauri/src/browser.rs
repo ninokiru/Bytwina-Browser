@@ -380,6 +380,20 @@ impl BrowserState {
         }
     }
 
+    /// Đưa tab về trang thẻ mới mà KHÔNG điều hướng webview.
+    /// Ảnh chụp trạng thái lấy URL từ lịch sử khi tab không tải, nên phải ghi
+    /// một mốc thẻ mới vào lịch sử thì ô địa chỉ và trang thẻ mới mới hiện ra
+    /// (đồng thời nút Back quay lại được trang vừa xem).
+    pub fn go_blank(&self, id: u32) {
+        let mut inner = self.lock();
+        if let Some(t) = inner.tabs.iter_mut().find(|t| t.id == id) {
+            t.url = BLANK_URL.to_string();
+            t.loading = false;
+            t.blank_pending = true;
+            t.record_loaded(BLANK_URL);
+        }
+    }
+
     /// Đánh dấu tab đã ngủ: webview đã đóng, lịch sử giữ nguyên.
     pub fn mark_sleeping(&self, id: u32) {
         let mut inner = self.lock();
@@ -1788,6 +1802,20 @@ mod tests {
         assert_eq!(s.snapshot().tabs[0].url, "https://initial.test/");
         s.record_loaded(id, "https://loaded.test/");
         assert_eq!(s.snapshot().tabs[0].url, "https://loaded.test/");
+    }
+
+    #[test]
+    fn go_blank_shows_new_tab_and_keeps_back() {
+        let s = BrowserState::new();
+        let id = s.add_tab("https://one.test/".into());
+        s.record_loaded(id, "https://one.test/");
+        s.go_blank(id);
+        let snap = s.snapshot();
+        assert_eq!(snap.tabs[0].url, "about:blank");
+        assert_eq!(s.back_target(id).as_deref(), Some("https://one.test/"));
+        // Sự kiện "tải xong" muộn của trang cũ không được kéo URL trở lại.
+        s.record_loaded(id, "https://one.test/");
+        assert_eq!(s.snapshot().tabs[0].url, "about:blank");
     }
 
     #[test]

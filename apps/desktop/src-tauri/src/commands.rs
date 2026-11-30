@@ -134,8 +134,7 @@ pub async fn browser_command(
             // của trang cũ khoảng một giây sau, kéo URL về trang cũ và trang thẻ
             // mới vừa hiện lại biến mất — nút Home trông như không làm gì.
             if target == NEW_TAB_URL {
-                state.set_requested(id, NEW_TAB_URL);
-                state.set_loading(id, false);
+                state.go_blank(id);
                 state.set_title(id, "Thẻ mới");
                 browser::emit_state(&app, &state);
                 return Ok(Value::Null);
