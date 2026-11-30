@@ -23,14 +23,17 @@ const BROWSERS = [
 ];
 
 // panel=... tự mở bảng nhờ đoạn hook cuối preview.tsx (bấm nút mang data-panel).
+// onboarded=1 là bắt buộc: mặc định preview coi như máy mới nên màn hình Thiết
+// lập nhanh phủ kín cửa sổ, và mọi ảnh chụp ra đều giống hệt nhau.
 const shots = [
-  { name: "new-tab", query: "newtab=1&theme=light" },
-  { name: "browsing", query: "theme=light" },
-  { name: "dark-mode", query: "theme=dark" },
-  { name: "vertical-tabs", query: "vertical=1&theme=light" },
-  { name: "menu", query: "panel=menu&theme=light" },
-  { name: "settings", query: "panel=settings&theme=light" },
-  { name: "passwords", query: "vault=1&panel=passwords&theme=light" },
+  { name: "new-tab", query: "onboarded=1&newtab=1&theme=light" },
+  { name: "browsing", query: "onboarded=1&theme=light" },
+  { name: "dark-mode", query: "onboarded=1&theme=dark" },
+  { name: "vertical-tabs", query: "onboarded=1&vertical=1&theme=light" },
+  { name: "menu", query: "onboarded=1&panel=menu&theme=light" },
+  { name: "settings", query: "onboarded=1&panel=settings&theme=light" },
+  { name: "passwords", query: "onboarded=1&vault=1&panel=passwords&theme=light" },
+  { name: "adblock", query: "onboarded=1&panel=shield&theme=light" },
 ];
 
 async function findBrowser() {
@@ -64,7 +67,7 @@ try {
   for (const shot of shots) {
     await page.goto(`${base}/preview.html?${shot.query}`, { waitUntil: "networkidle0" });
     // Hook mở bảng chạy theo nhịp 100ms, tối đa ~6 giây.
-    await wait(shot.query.includes("panel=") ? 2500 : 600);
+    await wait(shot.query.includes("panel=") ? 3000 : 1200);
     await page.screenshot({ path: path.join(outDir, `${shot.name}.png`) });
     console.log(`docs/screenshots/${shot.name}.png`);
   }
