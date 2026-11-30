@@ -84,7 +84,8 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
   hàng dài lấy min-content và rộng hơn bảng; nay dùng `minmax(0, 1fr)`, bảng 360px và
   nhãn "Chế độ riêng tư" gọn lại (tooltip thanh công cụ giữ nguyên câu dài).
 - **Tab dọc**: thanh dấu trang nằm sau navbar trong cột 260px nên luôn bị cắt ở đáy cửa
-  sổ; nay ẩn hẳn ở bố cục dọc thay vì để dải trống.
+  sổ; nay ẩn hẳn ở bố cục dọc thay vì để dải trống. Thẻ tải xuống cũng neo hai bên trong
+  cột thay vì góc phải 16px (trước bị cắt mất nửa thẻ).
 - **Tương phản chữ phụ**: `--faint` #6b7480 chỉ đạt 4,29:1 trên nền xám, nay #646d78
   (4,76:1); màu xanh thương hiệu đậm lại #059669 để ổ khoá/HTTPS và dấu ✓ đạt ≥3:1, và
   `.hint.ok` dùng #15803d.

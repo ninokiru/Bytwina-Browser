@@ -10,6 +10,20 @@
   pointer-events: none;
 }
 
+/* Tab dọc: thanh công cụ chỉ rộng 260px nên thẻ neo phải 16px sẽ bị cắt mất
+   nửa. Neo hai bên trong cột thay vì một góc. */
+.chrome.vertical .dl-overlay {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+}
+
+.chrome.vertical .dl-toast {
+  min-width: 0;
+  max-width: none;
+  width: 100%;
+}
+
 .dl-toast {
   pointer-events: auto;
   display: flex;
