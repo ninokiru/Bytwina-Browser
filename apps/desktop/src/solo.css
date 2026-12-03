@@ -6,9 +6,10 @@ html.solo,
 html.solo body,
 html.solo #root {
   height: 100%;
-  /* Nền thẻ, không phải nền trang: lúc giao diện còn đang nạp thì khung đã
-     đúng màu thay vì loé trắng. */
-  background: var(--surface);
+  /* Nền dự phòng đúng độ mờ của thẻ kính: để trong suốt hẳn thì lúc giao diện
+     còn đang nạp khung sẽ loé trắng, còn để --surface đặc thì thẻ mất cảm giác
+     kính. Blur của .panel chỉ ăn trên nền này (webview nền chính ở dưới). */
+  background: var(--glass-fill);
 }
 
 html.solo .panel {
