@@ -239,3 +239,23 @@
 .settings-section .permission-list + .hint {
  margin-top: 10px;
 }
+
+/* Kho mật khẩu: form gọn một cột, không kéo hết bề ngang thẻ. */
+.settings-section .vault-form {
+ display: grid;
+ gap: 10px;
+ max-width: 460px;
+ margin-top: 12px;
+}
+.settings-section .vault-form .field {
+ width: 100%;
+}
+.settings-section .vault-actions {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 8px;
+ margin-top: 4px;
+}
+.settings-section .vault {
+ max-width: 560px;
+}
