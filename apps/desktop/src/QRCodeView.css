@@ -1,127 +1,148 @@
-/* QR Code View — hiện đại, bo góc, màu nhẹ */
+/* QR Code View — thẻ nổi, bo góc 18px, viền mảnh, bóng theo độ cao. */
 .qr-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(8, 10, 16, 0.35);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+ position: fixed;
+ inset: 0;
+ z-index: 60;
+ display: grid;
+ place-items: center;
+ padding: 24px;
+ background: rgba(8, 10, 16, 0.42);
+ backdrop-filter: var(--glass-blur);
+ -webkit-backdrop-filter: var(--glass-blur);
 }
 
 .qr-panel {
-  width: 100%;
-  max-width: 380px;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  overflow: hidden;
-  animation: qr-panel-in 200ms cubic-bezier(0.4, 0, 0.2, 1);
+ width: 100%;
+ max-width: 380px;
+ overflow: hidden;
+ color: var(--text);
+ background: var(--surface);
+ border: 1px solid var(--hairline);
+ border-radius: var(--radius-lg);
+ box-shadow: var(--elev-3);
+ animation: qr-panel-in 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @keyframes qr-panel-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+ from {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+ }
+ to {
+  opacity: 1;
+  transform: none;
+ }
 }
 
 .qr-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--divider);
-  background: var(--surface-2);
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 10px;
+ padding: 14px 18px;
+ background: var(--surface-2);
+ border-bottom: 1px solid var(--hairline);
 }
 
 .qr-head h3 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+ margin: 0;
+ font-size: var(--text-md);
+ font-weight: 600;
+ letter-spacing: -0.01em;
 }
 
 .qr-close {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  cursor: pointer;
+ display: grid;
+ width: 32px;
+ height: 32px;
+ padding: 0;
+ place-items: center;
+ color: var(--muted);
+ font-size: var(--text-lg);
+ line-height: 1;
+ background: transparent;
+ border: 0;
+ border-radius: var(--radius-full);
+ cursor: pointer;
+ transition: background 0.16s ease, color 0.16s ease;
 }
 .qr-close:hover {
-  background: var(--surface-3);
-  color: var(--text);
+ background: var(--surface-3);
+ color: var(--text);
+}
+.qr-close:focus-visible {
+ outline: 2px solid var(--ring);
+ outline-offset: 2px;
 }
 
 .qr-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 20px 16px;
-  gap: 12px;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ gap: 14px;
+ padding: 24px 20px;
 }
 
+/* Nền trắng cố định: mã QR phải giữ độ tương phản để quét được ở cả hai chủ đề. */
 .qr-canvas {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: #fff;
+ display: block;
+ max-width: 100%;
+ height: auto;
+ background: #fff;
+ border: 1px solid var(--hairline);
+ border-radius: 12px;
+ box-shadow: var(--elev-1);
 }
 
 .qr-url {
-  margin: 0;
-  max-width: 100%;
-  color: var(--faint);
-  font-size: 11px;
-  word-break: break-all;
-  text-align: center;
+ max-width: 100%;
+ margin: 0;
+ color: var(--muted);
+ font-size: var(--text-xs);
+ line-height: 1.45;
+ word-break: break-all;
+ text-align: center;
 }
 
 .qr-error {
-  margin: 0;
-  color: var(--danger);
-  font-size: 13px;
-  text-align: center;
+ margin: 0;
+ color: var(--danger);
+ font-size: var(--text-sm);
+ line-height: 1.45;
+ text-align: center;
 }
 
 .qr-foot {
-  display: flex;
-  gap: 8px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--divider);
+ display: flex;
+ gap: 8px;
+ padding: 14px 18px;
+ border-top: 1px solid var(--hairline);
 }
 
 .qr-btn {
-  flex: 1;
-  height: 34px;
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+ height: 38px;
+ flex: 1;
+ color: var(--text);
+ background: var(--surface-2);
+ border: 1px solid var(--hairline);
+ border-radius: var(--radius-full);
+ font-size: var(--text-sm);
+ font-weight: 600;
+ cursor: pointer;
+ transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
 }
 .qr-btn:hover {
-  background: var(--surface-3);
-  border-color: var(--border-strong);
+ background: var(--surface-3);
+ border-color: var(--border-strong);
+}
+.qr-btn:active {
+ transform: translateY(0.5px);
 }
 .qr-btn:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+ outline: 2px solid var(--ring);
+ outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+ .qr-panel, .qr-btn, .qr-close { animation: none; transition: none; }
 }

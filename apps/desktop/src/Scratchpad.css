@@ -1,89 +1,110 @@
-/* Scratchpad (bytwina://scratch) */
+/* Scratchpad (bytwina://scratch) — vùng soạn thảo bo tròn, đầu/cuối dùng viền mảnh. */
 .scratch-root {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  color: var(--text);
-  background: var(--surface);
-  font-family: system-ui, sans-serif;
+ display: flex;
+ flex-direction: column;
+ height: 100vh;
+ color: var(--text);
+ background: var(--surface);
+ font-family: var(--font-ui);
 }
 
 .scratch-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--divider);
-  background: var(--surface-2);
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ flex-wrap: wrap;
+ gap: 12px;
+ padding: 12px 16px;
+ background: var(--surface-2);
+ border-bottom: 1px solid var(--hairline);
 }
 
 .scratch-head h1 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+ margin: 0;
+ font-size: var(--text-lg);
+ font-weight: 600;
+ letter-spacing: -0.01em;
 }
 
 .scratch-stats {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  font-size: 12px;
-  color: var(--muted);
+ display: flex;
+ align-items: center;
+ gap: 14px;
+ color: var(--muted);
+ font-size: var(--text-xs);
 }
 
 .scratch-stats .saved {
-  color: var(--success);
+ color: var(--success);
 }
 
 .scratch-stats .saving {
-  color: var(--warning);
+ color: color-mix(in srgb, var(--warning) 82%, var(--text));
 }
 
 .scratch-actions {
-  display: flex;
-  gap: 8px;
+ display: flex;
+ gap: 8px;
 }
 
 .scratch-actions .btn {
-  height: 28px;
-  padding: 0 12px;
-  font-size: 12px;
+ height: 30px;
+ padding: 0 12px;
+ border-radius: var(--radius-full);
+ font-size: var(--text-xs);
 }
 
+/* Vùng nội dung: nền --surface-2, bo 14px, viền mảnh; focus sáng viền nhấn. */
 .scratch-area {
-  flex: 1;
-  min-height: 0;
-  margin: 0;
-  padding: 16px;
-  color: var(--text);
-  background: var(--surface);
-  border: none;
-  outline: none;
-  resize: none;
-  font-family: Consolas, "Cascadia Mono", monospace;
-  font-size: 14px;
-  line-height: 1.6;
-  tab-size: 2;
+ flex: 1;
+ min-height: 0;
+ margin: 12px;
+ padding: 16px;
+ color: var(--text);
+ background: var(--surface-2);
+ border: 1px solid var(--hairline);
+ border-radius: var(--radius-md);
+ outline: none;
+ resize: none;
+ font-family: var(--font-mono);
+ font-size: var(--text-md);
+ line-height: 1.6;
+ tab-size: 2;
+ transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .scratch-area::placeholder {
-  color: var(--faint);
+ color: var(--faint);
+}
+.scratch-area:focus {
+ background: var(--surface);
+ border-color: var(--accent);
+ box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .scratch-foot {
-  padding: 8px 16px;
-  border-top: 1px solid var(--divider);
-  font-size: 11px;
-  color: var(--faint);
-  text-align: center;
+ padding: 10px 16px;
+ color: var(--faint);
+ font-size: var(--text-xs);
+ line-height: 1.45;
+ text-align: center;
+ border-top: 1px solid var(--hairline);
 }
 
 .scratch-foot kbd {
-  padding: 1px 5px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  font-family: Consolas, monospace;
-  font-size: 11px;
+ padding: 1px 6px;
+ color: var(--text);
+ font-family: var(--font-mono);
+ font-size: var(--text-xs);
+ background: var(--surface-3);
+ border: 1px solid var(--hairline);
+ border-radius: var(--radius-full);
+}
+
+@media (max-width: 560px) {
+ .scratch-head { gap: 8px; }
+ .scratch-area { margin: 8px; padding: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+ .scratch-area { transition: none; }
 }

@@ -1,405 +1,424 @@
 /* Khung xem tệp (Ctrl+O). Dùng token màu có sẵn trong styles.css. */
 .fv-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(6px);
+ position: fixed;
+ inset: 0;
+ z-index: 60;
+ display: grid;
+ place-items: center;
+ padding: 24px;
+ background: rgba(0, 0, 0, 0.4);
+ backdrop-filter: blur(8px);
+ -webkit-backdrop-filter: blur(8px);
 }
 
 .fv-panel {
-  display: flex;
-  width: min(1040px, 100%);
-  height: min(84vh, 820px);
-  flex-direction: column;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  overflow: hidden;
+ display: flex;
+ width: min(1040px, 100%);
+ height: min(84vh, 820px);
+ flex-direction: column;
+ overflow: hidden;
+ color: var(--text);
+ background: var(--surface);
+ border: 1px solid var(--hairline);
+ border-radius: var(--radius-xl);
+ box-shadow: var(--elev-3);
 }
 
 .fv-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--divider);
+ display: flex;
+ align-items: center;
+ gap: 8px;
+ padding: 14px 18px;
+ background: var(--surface-2);
+ border-bottom: 1px solid var(--hairline);
 }
 
 .fv-title {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
+ display: flex;
+ min-width: 0;
+ flex: 1;
+ flex-direction: column;
+ gap: 2px;
 }
 
 .fv-title b {
-  overflow: hidden;
-  font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+ overflow: hidden;
+ font-size: var(--text-md);
+ font-weight: 600;
+ letter-spacing: -0.01em;
+ text-overflow: ellipsis;
+ white-space: nowrap;
 }
 
 .fv-title small {
-  color: var(--faint);
-  font-size: 11px;
+ color: var(--muted);
+ font-size: var(--text-xs);
 }
 
 .fv-body {
-  min-height: 0;
-  flex: 1;
-  overflow: auto;
-  padding: 16px;
+ min-height: 0;
+ flex: 1;
+ overflow: auto;
+ padding: 18px;
 }
 
 /* PDF tự quản lý cuộn và khoảng đệm bên trong. */
 .fv-body-flush {
-  display: flex;
-  padding: 0;
-  overflow: hidden;
+ display: flex;
+ padding: 0;
+ overflow: hidden;
 }
 
 .fv-empty,
 .fv-error,
 .fv-note {
-  margin: 24px 0;
-  color: var(--muted);
-  text-align: center;
-  font-size: 13px;
-  line-height: 1.6;
+ margin: 24px 0;
+ color: var(--muted);
+ font-size: var(--text-sm);
+ line-height: 1.6;
+ text-align: center;
 }
 
 .fv-error {
-  color: var(--danger);
+ color: var(--danger);
 }
 
 .fv-note {
-  margin: 0 0 10px;
-  font-size: 12px;
+ margin: 0 0 10px;
+ font-size: var(--text-xs);
 }
 
 /* ---- Ảnh ---- */
 .fv-image {
-  position: relative;
-  display: flex;
-  height: 100%;
-  flex-direction: column;
+ position: relative;
+ display: flex;
+ height: 100%;
+ flex-direction: column;
 }
 
 .fv-image-stage {
-  display: grid;
-  min-height: 0;
-  flex: 1;
-  place-items: center;
-  overflow: hidden;
-  cursor: default;
-  touch-action: none;
+ display: grid;
+ min-height: 0;
+ flex: 1;
+ place-items: center;
+ overflow: hidden;
+ cursor: default;
+ touch-action: none;
 }
 
 .fv-image-stage img {
-  max-width: 100%;
-  max-height: 100%;
-  transform-origin: center;
-  transition: transform 80ms ease-out;
-  user-select: none;
+ max-width: 100%;
+ max-height: 100%;
+ border-radius: 10px;
+ transform-origin: center;
+ transition: transform 80ms ease-out;
+ user-select: none;
 }
 
 .fv-image-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px;
-  border-top: 1px solid var(--divider);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ gap: 6px;
+ padding: 10px;
+ border-top: 1px solid var(--hairline);
 }
 
 /* ---- PDF ---- */
 .fv-pdf {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  flex-direction: column;
+ display: flex;
+ width: 100%;
+ height: 100%;
+ min-height: 0;
+ flex-direction: column;
 }
 
 .fv-pdf-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--divider);
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ gap: 6px;
+ padding: 10px 14px;
+ background: var(--surface-2);
+ border-bottom: 1px solid var(--hairline);
 }
 
 .fv-pdf-bar .btn {
-  height: 28px;
-  padding: 0 9px;
-  font-size: 12px;
-  text-decoration: none;
+ height: 30px;
+ padding: 0 10px;
+ border-radius: 10px;
+ font-size: var(--text-xs);
+ text-decoration: none;
 }
 
 .fv-pdf-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 12px;
+ display: inline-flex;
+ align-items: center;
+ gap: 4px;
+ color: var(--muted);
+ font-size: var(--text-xs);
 }
 
 .fv-pdf-count input {
-  width: 52px;
-  height: 28px;
-  padding: 0 6px;
-  color: var(--text);
-  text-align: center;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font-size: 12px;
+ width: 56px;
+ height: 30px;
+ padding: 0 6px;
+ color: var(--text);
+ background: var(--surface);
+ border: 1px solid var(--hairline);
+ border-radius: 10px;
+ font-size: var(--text-xs);
+ text-align: center;
+ outline: none;
+ transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.fv-pdf-count input:focus {
+ border-color: var(--accent);
+ box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .fv-pdf-zoom {
-  min-width: 44px;
-  color: var(--muted);
-  text-align: center;
-  font-size: 12px;
+ min-width: 44px;
+ color: var(--muted);
+ font-size: var(--text-xs);
+ font-variant-numeric: tabular-nums;
+ text-align: center;
 }
 
 .fv-pdf-sep {
-  width: 1px;
-  height: 20px;
-  margin: 0 4px;
-  background: var(--divider);
+ width: 1px;
+ height: 20px;
+ margin: 0 4px;
+ background: var(--divider);
 }
 
 .fv-pdf-stage {
-  display: flex;
-  min-height: 0;
-  flex: 1;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 20px;
-  overflow: auto;
-  background: var(--surface-2);
+ display: flex;
+ min-height: 0;
+ flex: 1;
+ align-items: flex-start;
+ justify-content: center;
+ padding: 24px;
+ overflow: auto;
+ background: var(--surface-2);
 }
 
+/* Trang PDF luôn là nền giấy trắng; chế độ tối đảo màu bằng filter ở dưới. */
 .fv-pdf-page {
-  position: relative;
-  flex: 0 0 auto;
-  background: #fff;
-  box-shadow: var(--shadow-lg);
+ position: relative;
+ flex: 0 0 auto;
+ overflow: hidden;
+ background: #fff;
+ border-radius: 12px;
+ box-shadow: var(--elev-2);
 }
 
 .fv-pdf-page canvas {
-  display: block;
+ display: block;
 }
 
 /* Nền tối: đảo màu trang giấy như nhiều trình đọc PDF. */
 .fv-pdf-dark {
-  background: #111;
+ background: #111;
 }
 
 .fv-pdf-dark canvas {
-  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.95);
+ filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.95);
 }
 
 /* Lớp chữ trong suốt của pdf.js: chọn và copy được như văn bản thường. */
 .fv-text-layer {
-  --min-font-size: 1;
-  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
-  --min-font-size-inv: calc(1 / var(--min-font-size));
-  position: absolute;
-  inset: 0;
-  color-scheme: only light;
-  overflow: clip;
-  opacity: 1;
-  line-height: 1;
-  text-align: initial;
-  letter-spacing: normal;
-  word-spacing: normal;
-  text-size-adjust: none;
-  forced-color-adjust: none;
-  transform-origin: 0 0;
-  caret-color: CanvasText;
-  z-index: 1;
+ --min-font-size: 1;
+ --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+ --min-font-size-inv: calc(1 / var(--min-font-size));
+ position: absolute;
+ inset: 0;
+ color-scheme: only light;
+ overflow: clip;
+ opacity: 1;
+ line-height: 1;
+ text-align: initial;
+ letter-spacing: normal;
+ word-spacing: normal;
+ text-size-adjust: none;
+ forced-color-adjust: none;
+ transform-origin: 0 0;
+ caret-color: CanvasText;
+ z-index: 1;
 }
 
 .fv-text-layer span,
 .fv-text-layer br {
-  position: absolute;
-  color: transparent;
-  white-space: pre;
-  cursor: text;
-  transform-origin: 0% 0%;
-  user-select: text;
+ position: absolute;
+ color: transparent;
+ white-space: pre;
+ cursor: text;
+ transform-origin: 0% 0%;
+ user-select: text;
 }
 
 .fv-text-layer > :not(.markedContent),
 .fv-text-layer .markedContent span:not(.markedContent) {
-  z-index: 1;
-  --font-height: 0;
-  --scale-x: 1;
-  --rotate: 0deg;
-  font-size: calc(var(--text-scale-factor) * var(--font-height));
-  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+ z-index: 1;
+ --font-height: 0;
+ --scale-x: 1;
+ --rotate: 0deg;
+ font-size: calc(var(--text-scale-factor) * var(--font-height));
+ transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
 }
 
 .fv-text-layer .markedContent {
-  display: contents;
+ display: contents;
 }
 
 .fv-text-layer ::selection {
-  background: rgba(0, 110, 255, 0.28);
+ background: rgba(0, 110, 255, 0.28);
 }
 
 /* ---- Văn bản / code ---- */
 .fv-codebox {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+ display: flex;
+ flex-direction: column;
+ gap: 10px;
 }
 
 .fv-code-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ gap: 6px;
 }
 
 .fv-code-tools .btn {
-  height: 26px;
-  padding: 0 9px;
-  font-size: 11px;
+ height: 28px;
+ padding: 0 10px;
+ border-radius: 10px;
+ font-size: var(--text-xs);
 }
 
 .fv-code-meta {
-  margin-left: auto;
-  color: var(--faint);
-  font-size: 11px;
+ margin-left: auto;
+ color: var(--faint);
+ font-size: var(--text-xs);
 }
 
 .fv-code {
-  margin: 0;
-  padding: 14px 16px;
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font-family: Consolas, "Cascadia Mono", monospace;
-  font-size: 12.5px;
-  line-height: 1.55;
-  white-space: pre;
-  overflow: auto;
-  tab-size: 2;
+ margin: 0;
+ padding: 16px 18px;
+ color: var(--text);
+ background: var(--surface-2);
+ border: 1px solid var(--hairline);
+ border-radius: 14px;
+ font-family: var(--font-mono);
+ font-size: var(--text-sm);
+ line-height: 1.55;
+ white-space: pre;
+ overflow: auto;
+ tab-size: 2;
 }
 
 .fv-code.fv-wrap {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+ white-space: pre-wrap;
+ overflow-wrap: anywhere;
 }
 
 /* Shiki xuất <pre class="shiki"> + từng dòng; màu theo chủ đề sáng/tối. */
 .fv-shiki {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  overflow: auto;
+ background: var(--surface-2);
+ border: 1px solid var(--hairline);
+ border-radius: 14px;
+ overflow: auto;
 }
 
 .fv-shiki .shiki {
-  margin: 0;
-  padding: 12px 14px 12px 0;
-  background: transparent !important;
-  font-family: Consolas, "Cascadia Mono", monospace;
-  font-size: 12.5px;
-  line-height: 1.55;
-  tab-size: 2;
+ margin: 0;
+ padding: 14px 16px 14px 0;
+ background: transparent !important;
+ font-family: var(--font-mono);
+ font-size: var(--text-sm);
+ line-height: 1.55;
+ tab-size: 2;
 }
 
 .fv-shiki .shiki code {
-  display: block;
-  counter-reset: fv-line;
+ display: block;
+ counter-reset: fv-line;
 }
 
 .fv-shiki .shiki .line {
-  position: relative;
-  display: block;
-  min-height: 1.55em;
-  padding-left: 3.6em;
+ position: relative;
+ display: block;
+ min-height: 1.55em;
+ padding-left: 3.6em;
 }
 
 .fv-shiki .shiki .line::before {
-  position: absolute;
-  left: 0;
-  width: 2.6em;
-  color: var(--faint);
-  text-align: right;
-  content: counter(fv-line);
-  counter-increment: fv-line;
-  user-select: none;
+ position: absolute;
+ left: 0;
+ width: 2.6em;
+ color: var(--faint);
+ text-align: right;
+ content: counter(fv-line);
+ counter-increment: fv-line;
+ user-select: none;
 }
 
 html[data-theme="light"] .fv-shiki .shiki,
 html[data-theme="light"] .fv-shiki .shiki span {
-  color: var(--shiki-light);
+ color: var(--shiki-light);
 }
 
 html[data-theme="dark"] .fv-shiki .shiki,
 html[data-theme="dark"] .fv-shiki .shiki span {
-  color: var(--shiki-dark);
+ color: var(--shiki-dark);
 }
 
 .fv-shiki.fv-wrap .shiki {
-  overflow: visible;
+ overflow: visible;
 }
 
 .fv-shiki.fv-wrap .line {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+ white-space: pre-wrap;
+ overflow-wrap: anywhere;
 }
 
 /* ---- Markdown đã render ---- */
 .fv-switch {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 10px;
+ display: flex;
+ gap: 6px;
+ margin-bottom: 12px;
 }
 
 .fv-markdown {
-  max-width: 76ch;
-  color: var(--text);
-  font-size: 14px;
-  line-height: 1.65;
+ max-width: 76ch;
+ color: var(--text);
+ font-size: var(--text-md);
+ line-height: 1.7;
 }
 
 .fv-markdown > :first-child {
-  margin-top: 0;
+ margin-top: 0;
 }
 
 .fv-markdown h1,
 .fv-markdown h2,
 .fv-markdown h3,
 .fv-markdown h4 {
-  margin: 1.2em 0 0.5em;
-  line-height: 1.3;
+ margin: 1.2em 0 0.5em;
+ line-height: 1.3;
+ letter-spacing: -0.015em;
 }
 
 .fv-markdown h1 {
-  font-size: 24px;
+ font-size: 24px;
 }
 
 .fv-markdown h2 {
-  font-size: 19px;
+ font-size: 19px;
 }
 
 .fv-markdown h3 {
-  font-size: 16px;
+ font-size: 16px;
 }
 
 .fv-markdown p,
@@ -408,171 +427,199 @@ html[data-theme="dark"] .fv-shiki .shiki span {
 .fv-markdown blockquote,
 .fv-markdown pre,
 .fv-markdown table {
-  margin: 0 0 12px;
+ margin: 0 0 12px;
 }
 
 .fv-markdown ul,
 .fv-markdown ol {
-  padding-left: 22px;
+ padding-left: 22px;
 }
 
 .fv-markdown a {
-  color: var(--accent);
-  text-decoration: underline;
+ color: var(--accent);
+ text-decoration: underline;
+ text-underline-offset: 2px;
 }
 
 .fv-markdown code {
-  padding: 1px 5px;
-  background: var(--surface-2);
-  border-radius: 4px;
-  font-family: Consolas, "Cascadia Mono", monospace;
-  font-size: 0.9em;
+ padding: 1px 6px;
+ background: var(--surface-2);
+ border: 1px solid var(--hairline);
+ border-radius: var(--radius-sm);
+ font-family: var(--font-mono);
+ font-size: 0.9em;
 }
 
 .fv-markdown pre {
-  padding: 12px 14px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  overflow: auto;
+ padding: 14px 16px;
+ background: var(--surface-2);
+ border: 1px solid var(--hairline);
+ border-radius: 12px;
+ overflow: auto;
 }
 
 .fv-markdown pre code {
-  padding: 0;
-  background: none;
+ padding: 0;
+ background: none;
+ border: 0;
 }
 
 .fv-markdown blockquote {
-  padding-left: 12px;
-  color: var(--muted);
-  border-left: 3px solid var(--border);
+ margin: 1em 0;
+ padding: 12px 16px;
+ color: var(--muted);
+ background: var(--surface-2);
+ border-left: 3px solid var(--accent);
+ border-radius: 0 12px 12px 0;
 }
 
 .fv-markdown img {
-  max-width: 100%;
-  height: auto;
+ max-width: 100%;
+ height: auto;
+ border-radius: 10px;
 }
 
 .fv-markdown table {
-  border-collapse: collapse;
+ border-collapse: collapse;
 }
 
 .fv-markdown th,
 .fv-markdown td {
-  padding: 6px 10px;
-  border: 1px solid var(--border);
+ padding: 8px 12px;
+ border: 1px solid var(--hairline);
+}
+
+.fv-markdown th {
+ background: var(--surface-2);
+ font-weight: 600;
 }
 
 /* ---- Thông báo loại tệp không hỗ trợ ---- */
 .fv-notice {
-  display: flex;
-  max-width: 520px;
-  margin: 24px auto;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  color: var(--muted);
-  text-align: center;
-  font-size: 13px;
-  line-height: 1.6;
+ display: flex;
+ max-width: 520px;
+ margin: 24px auto;
+ flex-direction: column;
+ align-items: center;
+ gap: 14px;
+ color: var(--muted);
+ font-size: var(--text-sm);
+ line-height: 1.6;
+ text-align: center;
 }
 
 .fv-notice p {
-  margin: 0;
+ margin: 0;
 }
 
 /* ---- PDF Form Panel ---- */
 .fv-form-panel {
-  position: absolute;
-  right: 0;
-  top: 48px;
-  bottom: 0;
-  width: min(320px, 100%);
-  background: var(--surface);
-  border-left: 1px solid var(--divider);
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  z-index: 10;
-  overflow: hidden;
+ position: absolute;
+ right: 0;
+ top: 48px;
+ bottom: 0;
+ z-index: 10;
+ display: flex;
+ width: min(320px, 100%);
+ flex-direction: column;
+ overflow: hidden;
+ background: var(--surface);
+ border-left: 1px solid var(--hairline);
+ border-radius: 16px 0 0 16px;
+ box-shadow: var(--elev-3);
 }
 
 .fv-form-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--divider);
-  font-size: 13px;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ padding: 12px 14px;
+ border-bottom: 1px solid var(--hairline);
+ font-size: var(--text-sm);
+ font-weight: 600;
 }
 
 .fv-form-header .btn {
-  height: 24px;
-  padding: 0 8px;
-  font-size: 11px;
+ height: 26px;
+ padding: 0 8px;
+ border-radius: 8px;
+ font-size: var(--text-xs);
 }
 
 .fv-form-list {
-  flex: 1;
-  overflow: auto;
-  padding: 8px;
+ flex: 1;
+ overflow: auto;
+ padding: 10px;
 }
 
 .fv-form-field {
-  margin-bottom: 10px;
+ margin-bottom: 12px;
 }
 
 .fv-form-field label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+ display: flex;
+ flex-direction: column;
+ gap: 6px;
 }
 
 .fv-form-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--text);
+ display: flex;
+ align-items: center;
+ gap: 6px;
+ color: var(--text);
+ font-size: var(--text-xs);
+ font-weight: 600;
 }
 
 .fv-required {
-  color: var(--danger);
-  font-size: 10px;
+ color: var(--danger);
+ font-size: var(--text-xs);
 }
 
 .fv-form-type {
-  color: var(--muted);
-  font-size: 10px;
+ color: var(--faint);
+ font-size: var(--text-xs);
 }
 
 .fv-form-input {
-  height: 28px;
-  padding: 0 8px;
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font-size: 12px;
+ height: 34px;
+ padding: 0 10px;
+ color: var(--text);
+ background: var(--surface-2);
+ border: 1px solid var(--hairline);
+ border-radius: 10px;
+ font-size: var(--text-sm);
+ outline: none;
+ transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
 .fv-form-input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-bg);
+ background: var(--surface);
+ border-color: var(--accent);
+ box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .fv-form-input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--accent);
+ width: 16px;
+ height: 16px;
+ accent-color: var(--accent);
 }
 
 .fv-form-footer {
-  padding: 10px 12px;
-  border-top: 1px solid var(--divider);
+ padding: 12px 14px;
+ border-top: 1px solid var(--hairline);
 }
 
 .fv-form-footer .btn {
-  width: 100%;
+ width: 100%;
+ border-radius: 10px;
+}
+
+@media (max-width: 640px) {
+ .fv-scrim { padding: 12px; }
+ .fv-panel { height: min(90vh, 820px); border-radius: var(--radius-lg); }
+ .fv-head { padding: 12px 14px; }
+ .fv-body { padding: 14px; }
+ .fv-pdf-stage { padding: 14px; }
 }

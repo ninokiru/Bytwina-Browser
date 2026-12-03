@@ -1,138 +1,142 @@
-/* Thanh dấu trang (Bookmarks Bar) — phẳng như Chrome/Edge */
+/* Thanh dấu trang (Bookmarks Bar) — thanh mảnh, item dạng pill như Chrome/Edge.
+   Bản hiện đại hoá: chỉ còn một đường --hairline dưới thanh, item hover nền
+   --surface-2, favicon bo 6px, chữ nhỏ nhất là --text-xs. */
 .bm-bar {
-  width: 100%;
-  /* Cùng một con số với --bm-bar-h trong styles.css và BOOKMARKS_BAR_H trong
-     App.tsx: Rust đẩy vùng nội dung xuống đúng bằng chiều cao này. */
-  height: var(--bm-bar-h, 34px);
-  overflow: hidden;
-  background: transparent;
-  border-bottom: 1px solid var(--border);
-  color: var(--text);
-  font-size: 12.5px;
+ width: 100%;
+ /* Cùng một con số với --bm-bar-h trong styles.css và BOOKMARKS_BAR_H trong
+    App.tsx: Rust đẩy vùng nội dung xuống đúng bằng chiều cao này. */
+ height: var(--bm-bar-h, 34px);
+ overflow: hidden;
+ background: transparent;
+ border-bottom: 1px solid var(--hairline);
+ color: var(--text);
+ font-size: var(--text-xs);
+ line-height: 1.45;
 }
 
 .bm-inner {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 8px;
-  height: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
-  scrollbar-width: thin;
+ display: flex;
+ align-items: center;
+ gap: 2px;
+ padding: 0 10px;
+ height: 100%;
+ overflow-x: auto;
+ overflow-y: hidden;
+ white-space: nowrap;
+ scrollbar-width: thin;
 }
 .bm-inner::-webkit-scrollbar {
-  height: 6px;
+ height: 6px;
 }
 .bm-inner::-webkit-scrollbar-thumb {
-  background: var(--surface-3);
-  border-radius: 3px;
+ background: var(--border-strong);
+ border-radius: var(--radius-full);
 }
 
 .bm-empty {
-  display: flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 16px;
+ display: flex;
+ align-items: center;
+ height: 28px;
+ padding: 0 12px;
+ border-radius: var(--radius-full);
+ background: var(--surface-2);
+ color: var(--muted);
+ font-size: var(--text-xs);
+ line-height: 1.45;
 }
 
 .bm-list {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  height: 100%;
+ display: flex;
+ align-items: center;
+ gap: 2px;
+ margin: 0;
+ padding: 0;
+ list-style: none;
+ height: 100%;
 }
 
+/* Item là pill: không còn kẻ dọc giữa các mục, hover chỉ đổi nền. */
 .bm-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 8px;
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-  color: var(--text);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 400;
-  line-height: 16px;
-  cursor: pointer;
-  white-space: nowrap;
-  text-decoration: none;
-  transition: background-color 0.12s ease;
+ display: flex;
+ align-items: center;
+ gap: 6px;
+ height: 28px;
+ padding: 0 10px;
+ background: transparent;
+ border: none;
+ border-radius: var(--radius-full);
+ color: var(--text);
+ font: inherit;
+ font-size: var(--text-xs);
+ font-weight: 500;
+ line-height: 1.45;
+ cursor: pointer;
+ white-space: nowrap;
+ text-decoration: none;
+ transition: background-color 0.16s ease;
 }
 .bm-item:hover {
-  background: var(--surface-2);
-  text-decoration: none;
+ background: var(--surface-2);
+ text-decoration: none;
 }
 .bm-item:active {
-  background: var(--surface-3);
+ background: var(--surface-3);
 }
 .bm-item:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+ outline: 2px solid var(--accent);
+ outline-offset: -2px;
 }
 
-/* Khung 16px chứa favicon HOẶC chữ cái (không bao giờ hiện cả hai):
+/* Khung 18px chứa favicon HOẶC chữ cái (không bao giờ hiện cả hai):
    ảnh phủ tuyệt đối lên chữ cái giống .tab-fav trong styles.css: ảnh có nền
    đục nên che chữ bên dưới, và :has() ẩn hẳn chữ khi ảnh đã có. */
 .bm-icon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
-  border-radius: 4px;
-  overflow: hidden;
+ position: relative;
+ display: grid;
+ place-items: center;
+ width: 18px;
+ height: 18px;
+ flex: 0 0 auto;
+ border-radius: 6px;
+ overflow: hidden;
 }
 
 .bm-favicon {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  padding: 1px;
-  object-fit: contain;
-  border-radius: 4px;
-  background: var(--surface);
+ position: absolute;
+ inset: 0;
+ z-index: 1;
+ box-sizing: border-box;
+ width: 100%;
+ height: 100%;
+ padding: 1px;
+ object-fit: contain;
+ border-radius: 6px;
+ background: var(--surface);
 }
 
 .bm-letter {
-  position: relative;
-  z-index: 0;
-  width: 16px;
-  height: 16px;
-  display: grid;
-  place-items: center;
-  background: var(--accent);
-  color: var(--accent-text);
-  border-radius: 4px;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  flex-shrink: 0;
+ position: relative;
+ z-index: 0;
+ width: 18px;
+ height: 18px;
+ display: grid;
+ place-items: center;
+ background: var(--accent);
+ color: var(--accent-text);
+ border-radius: 6px;
+ font-size: var(--text-xs);
+ font-weight: 700;
+ line-height: 1;
+ flex-shrink: 0;
 }
 
 .bm-icon:has(.bm-favicon) .bm-letter {
-  display: none;
+ display: none;
 }
 
 .bm-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 160px;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ white-space: nowrap;
+ max-width: 160px;
 }

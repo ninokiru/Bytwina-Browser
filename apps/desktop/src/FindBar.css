@@ -1,128 +1,155 @@
-/* Tìm trong trang (Ctrl+F) — góc dưới-phải như Chrome/Edge */
+/* Tìm trong trang (Ctrl+F) — dải nổi góc dưới-phải như Chrome/Edge.
+   Bản hiện đại hoá: dải kính bo 16px với --elev-2, ô tìm phẳng nền --surface-2,
+   nút điều hướng vuông bo 8px chỉ đổi nền --hover khi rê. */
 .findbar {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  left: auto;
-  top: auto;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: calc(100vw - 32px);
-  padding: 8px 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-md);
-  color: var(--text);
-  font-size: 13px;
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  animation: findbar-in 160ms cubic-bezier(0.4, 0, 0.2, 1);
+ position: fixed;
+ right: 16px;
+ bottom: 16px;
+ left: auto;
+ top: auto;
+ z-index: 40;
+ display: flex;
+ align-items: center;
+ gap: 8px;
+ max-width: calc(100vw - 32px);
+ padding: 8px 10px;
+ background: var(--glass-fill);
+ border: 1px solid var(--hairline);
+ border-top-color: var(--glass-edge);
+ border-radius: 16px;
+ box-shadow: var(--elev-2);
+ color: var(--text);
+ font-size: var(--text-sm);
+ line-height: 1.45;
+ backdrop-filter: var(--glass-blur);
+ -webkit-backdrop-filter: var(--glass-blur);
+ animation: findbar-in 180ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Thay outline quanh cả dải bằng quầng mềm: viền ô nhập vẫn là tín hiệu chính. */
 .findbar:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+ border-color: color-mix(in srgb, var(--accent) 35%, var(--hairline));
+ box-shadow: var(--elev-2), 0 0 0 3px var(--accent-soft);
 }
 
 @keyframes findbar-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+ from {
+ opacity: 0;
+ transform: translateY(8px);
+ }
+ to {
+ opacity: 1;
+ transform: translateY(0);
+ }
 }
 
 .findbar-inner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  max-width: 420px;
+ display: flex;
+ align-items: center;
+ gap: 8px;
+ width: 100%;
+ max-width: 440px;
 }
 
 .find-input {
-  flex: 1;
-  height: 32px;
-  padding: 0 10px;
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  font-size: 13px;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+ flex: 1;
+ height: 34px;
+ padding: 0 14px;
+ color: var(--text);
+ background: var(--surface-2);
+ border: 1px solid var(--hairline);
+ border-radius: var(--radius-full);
+ font-size: var(--text-sm);
+ line-height: 1.45;
+ outline: none;
+ transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .find-input::placeholder {
-  color: var(--faint);
+ color: var(--faint);
 }
+/* input[type=search] của WebView2 tự vẽ nút ✕ riêng; dải đã có nút đóng. */
+.find-input::-webkit-search-cancel-button { display: none; }
+
 .find-input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+ border-color: var(--accent);
+ background: var(--surface);
+ box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .find-case {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--muted);
-  cursor: pointer;
+ display: flex;
+ flex: 0 0 auto;
+ align-items: center;
+ gap: 6px;
+ font-size: var(--text-xs);
+ line-height: 1.45;
+ color: var(--muted);
+ white-space: nowrap;
+ cursor: pointer;
+ transition: color 0.16s ease;
 }
+.find-case:hover {
+ color: var(--text);
+}
+/* design.css vẽ mọi checkbox thành công tắc 44×24; trong dải hẹp ta thu về ô
+  vuông 16px và bỏ núm ::after để núm không tràn ra ngoài khung. */
 .find-case input {
-  width: 14px;
-  height: 14px;
-  accent-color: var(--accent);
+ width: 16px;
+ height: 16px;
+ border-radius: 5px;
+ accent-color: var(--accent);
+}
+.find-case input::after {
+ display: none;
 }
 
 .find-buttons {
-  display: flex;
-  gap: 4px;
+ display: flex;
+ gap: 4px;
 }
 
 .find-btn {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  color: var(--text);
-  font-size: 13px;
-  cursor: pointer;
-  line-height: 1;
-  transition: background 0.15s ease, border-color 0.15s ease;
+ width: 32px;
+ height: 32px;
+ display: grid;
+ place-items: center;
+ background: transparent;
+ border: 1px solid transparent;
+ border-radius: 8px;
+ color: var(--muted);
+ font-size: var(--text-xs);
+ line-height: 1;
+ cursor: pointer;
+ transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 .find-btn:hover {
-  background: var(--surface-3);
-  border-color: var(--accent);
+ background: var(--hover);
+ border-color: var(--hairline);
+ color: var(--text);
 }
 .find-btn.find-close {
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  padding: 0;
+ padding: 0;
+ background: transparent;
+ border-color: transparent;
+ color: var(--muted);
 }
 .find-btn.find-close:hover {
-  background: var(--danger);
-  color: white;
-  border-color: var(--danger);
+ background: color-mix(in srgb, var(--danger) 14%, transparent);
+ border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+ color: var(--danger);
 }
 
 .find-status {
-  font-size: 12px;
-  color: var(--muted);
-  min-width: 44px;
-  text-align: right;
+ min-width: 44px;
+ font-size: var(--text-xs);
+ line-height: 1.45;
+ color: var(--muted);
+ text-align: right;
+ font-variant-numeric: tabular-nums;
 }
 .find-error {
-  color: var(--danger);
-  font-size: 11px;
-  margin-left: 6px;
+ margin-left: 6px;
+ font-size: var(--text-xs);
+ line-height: 1.45;
+ color: var(--danger);
 }

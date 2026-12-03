@@ -1,49 +1,50 @@
 /* Nút chọn màu nhấn (dùng trong Cài đặt > Giao diện và bước giao diện của Onboarding). */
 .accent-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 8px 0 4px;
+ display: flex;
+ flex-wrap: wrap;
+ gap: 10px;
+ margin: 10px 0 6px;
 }
 
 .accent-swatch {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid rgba(0, 0, 0, 0.14);
-  cursor: pointer;
-  transition: transform 120ms ease;
+ width: 30px;
+ height: 30px;
+ padding: 0;
+ border: 1px solid var(--hairline);
+ border-radius: var(--radius-full);
+ box-shadow: var(--elev-1);
+ cursor: pointer;
+ transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .accent-swatch:hover {
-  transform: scale(1.08);
+ transform: translateY(-1px);
+ box-shadow: var(--elev-2);
+}
+
+.accent-swatch:active {
+ transform: translateY(0.5px);
+ box-shadow: var(--elev-1);
 }
 
 .accent-swatch.on {
-  outline: 2px solid var(--text, #111);
-  outline-offset: 2px;
+ outline: 2px solid var(--text, #111);
+ outline-offset: 2px;
 }
 
 .accent-swatch:focus-visible {
-  outline: 2px solid var(--accent, #2563eb);
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .accent-swatch {
-    transition: none;
-  }
+ outline: 2px solid var(--accent, #2563eb);
+ outline-offset: 2px;
 }
 
 /* Mở app: giao diện chính hiện mờ dần và trượt nhẹ lên; tab và thanh địa chỉ đi vào sau một chút. */
 @keyframes app-open {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+ from { opacity: 0; transform: translateY(6px); }
+ to { opacity: 1; transform: none; }
 }
 @keyframes app-rise {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: none; }
+ from { opacity: 0; transform: translateY(-4px); }
+ to { opacity: 1; transform: none; }
 }
 .chrome { animation: app-open 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .chrome .tabbar { animation: app-rise 0.36s ease-out 0.06s both; }
@@ -53,8 +54,19 @@
 :root[data-motion="reduced"] *,
 :root[data-motion="reduced"] *::before,
 :root[data-motion="reduced"] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
+ animation-duration: 0.01ms !important;
+ animation-iteration-count: 1 !important;
+ transition-duration: 0.01ms !important;
+ scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+ .accent-swatch {
+ transition: none;
+ }
+ .chrome,
+ .chrome .tabbar,
+ .chrome .navbar {
+ animation: none;
+ }
 }

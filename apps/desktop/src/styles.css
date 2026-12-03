@@ -57,6 +57,18 @@
     (WebView2 opaque nên không blur được nội dung trang phía sau). */
  --glass-fill: rgba(255, 255, 255, 0.72);
  --glass-edge: rgba(255, 255, 255, 0.85);
+ /* Thang chữ: dưới 12px chỉ còn cho chú thích, body giữ 14px như Fluent 2. */
+ --text-xs: 12px;
+ --text-sm: 13px;
+ --text-md: 14px;
+ --text-lg: 15px;
+ /* Viền mảnh bán trong suốt: tách lớp bằng sắc độ thay vì kẻ khung đặc. */
+ --hairline: rgba(23, 30, 41, 0.09);
+ /* Ba mức đổ bóng theo độ cao thay cho --shadow-* rời rạc. */
+ --elev-1: 0 1px 2px rgba(23, 30, 41, 0.06), 0 1px 1px rgba(23, 30, 41, 0.04);
+ --elev-2: 0 4px 16px rgba(23, 30, 41, 0.1), 0 1px 3px rgba(23, 30, 41, 0.06);
+ --elev-3: 0 16px 40px rgba(23, 30, 41, 0.16), 0 4px 12px rgba(23, 30, 41, 0.08);
+ --radius-xl: 22px;
   /* Chiều cao thanh công cụ (tabbar 44 + navbar 52). Thanh dấu trang cộng thêm
      34px; App.tsx đồng bộ giá trị này với backend qua lệnh "toolbar_extra". */
   --toolbar-h: 96px;
@@ -96,6 +108,10 @@
   --field-hover: #1c232d;
  --glass-fill: rgba(24, 31, 42, 0.74);
  --glass-edge: rgba(255, 255, 255, 0.08);
+ --hairline: rgba(255, 255, 255, 0.08);
+ --elev-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+ --elev-2: 0 6px 20px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.4);
+ --elev-3: 0 20px 48px rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.4);
 }
 
 * {
@@ -396,7 +412,7 @@ button:disabled {
   padding: 0 9px;
   border-radius: 999px;
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   color: var(--muted);
   font-size: 11px;
   font-weight: 600;
@@ -441,7 +457,7 @@ button:disabled {
   padding: 0 6px 0 10px;
   overflow: hidden;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   color: var(--muted);
   background: transparent;
   transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
@@ -471,7 +487,7 @@ button:disabled {
   background: var(--surface);
   border-color: var(--border);
   color: var(--text);
-  box-shadow: 0 1px 2px rgba(23, 30, 41, 0.07);
+ box-shadow: var(--elev-1);
   z-index: 1;
 }
 
@@ -640,7 +656,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   border-radius: var(--radius-sm);
   color: var(--text);
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   transition: background 120ms ease, border-color 120ms ease;
 }
 
@@ -858,7 +874,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   padding: 0;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   flex: 0 0 auto;
 }
 
@@ -880,7 +896,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   padding: 0 10px 0 14px;
   border-radius: var(--radius-full);
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.04);
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
@@ -893,7 +909,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   background: var(--surface);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   padding: 8px;
@@ -1102,7 +1118,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   gap: 10px;
   margin-top: 12px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
 }
@@ -1172,7 +1188,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   gap: 7px;
   height: 34px;
   padding: 0 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: 999px;
   background: var(--surface);
   box-shadow: var(--shadow-md);
@@ -1211,7 +1227,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   gap: 9px;
   width: min(440px, 100%);
   padding: 18px 20px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: var(--shadow-lg);
@@ -1238,7 +1254,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
 }
 
 .adblock-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 13px 0 10px; }
-.adblock-stat { display: grid; gap: 3px; min-height: 62px; align-content: center; padding: 9px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.adblock-stat { display: grid; gap: 3px; min-height: 62px; align-content: center; padding: 9px 12px; background: var(--surface-2); border: 1px solid var(--hairline); border-radius: var(--radius-sm); }
 .adblock-stat.current { background: var(--accent-soft); border-color: transparent; }
 .adblock-stat strong { color: var(--text); font-size: 20px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .adblock-stat.current strong { color: var(--accent); }
@@ -1470,10 +1486,10 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
  border-top-color: var(--glass-edge);
  background: var(--glass-fill);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--elev-3), inset 0 1px 0 var(--glass-edge);
   overflow: hidden;
   user-select: text;
   animation: panel-in 280ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -1489,7 +1505,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   /* Trừ đúng phần margin-top: trước đây 100% + 8px vượt khung nên hàng cuối
      của menu bị cắt ngang ở đáy cửa sổ. */
   max-height: calc(100% - 8px);
-  border-radius: var(--radius-md);
+  border-radius: 16px;
 }
 
 @keyframes panel-in {
@@ -1552,7 +1568,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   height: 32px;
   padding: 0 10px;
   border-radius: 9px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   background: var(--surface-2);
   color: var(--text);
   outline: none;
@@ -1799,7 +1815,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   height: 34px;
   padding: 0 12px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   background: var(--surface-2);
   color: var(--text);
   outline: none;
@@ -1826,7 +1842,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   margin-bottom: 4px;
   border-radius: 9px;
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
 }
 
@@ -1911,9 +1927,9 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   gap: 6px;
   height: 32px;
   padding: 0 14px;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   color: var(--text);
   font-size: 13px;
   font-weight: 600;
@@ -1922,6 +1938,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
 
 .btn:hover {
   background: var(--surface-3);
+  box-shadow: var(--elev-1);
 }
 
 .btn:active {
@@ -2108,7 +2125,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   padding: 0 14px;
   margin-bottom: 6px;
   border-radius: 22px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   background: var(--surface);
   color: var(--muted);
 }
@@ -2143,7 +2160,7 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   padding: 6px;
   margin-bottom: 8px;
   border-radius: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   background: var(--surface);
 }
 
@@ -2219,7 +2236,7 @@ select {
   height: 34px;
   padding: 0 10px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   background: var(--surface-2);
   color: var(--text);
   outline: none;
@@ -2248,7 +2265,7 @@ select:focus {
   height: 34px;
   padding: 0 10px 0 12px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   background: var(--surface-2);
   color: var(--text);
   font-size: 13px;
@@ -2298,7 +2315,7 @@ select:focus {
   padding: 5px;
   list-style: none;
   border-radius: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   background: var(--surface);
   box-shadow: var(--shadow-lg, 0 12px 32px rgba(0, 0, 0, 0.22));
   animation: sel-in 120ms ease-out;
@@ -2414,7 +2431,7 @@ input[type="checkbox"]:checked::after {
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: 18px;
   box-shadow: var(--shadow-lg);
   padding: 22px 22px 16px;
@@ -2434,7 +2451,7 @@ input[type="checkbox"]:checked::after {
   padding: 5px;
   border-radius: 13px;
   background: #fff;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   box-shadow: var(--shadow-sm);
 }
 
@@ -2649,7 +2666,7 @@ input[type="checkbox"]:checked::after {
   padding: 0 10px 0 20px;
   border-radius: var(--radius-full);
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   box-shadow:
     0 1px 2px rgba(23, 30, 41, 0.04),
     0 8px 20px rgba(23, 30, 41, 0.06);
@@ -2793,19 +2810,20 @@ input[type="checkbox"]:checked::after {
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--tile, var(--surface-3));
   color: #fff;
   font-size: 18px;
   font-weight: 700;
-  box-shadow: var(--shadow-sm);
+  /* Một lớp sáng mảnh ở mép trên thay cho khối màu phẳng kiểu 2015. */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 1px 2px rgba(23, 30, 41, 0.12);
   overflow: hidden;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
 }
 
 .ntp-link:hover .ntp-link-icon {
-  transform: translateY(-2px) scale(1.03);
-  box-shadow: var(--shadow-md);
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 6px 16px rgba(23, 30, 41, 0.16);
 }
 
 .ntp-favicon-img {
@@ -2862,7 +2880,7 @@ input[type="checkbox"]:checked::after {
   height: 34px;
   padding: 0 14px;
   border-radius: var(--radius-full);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   background: var(--surface-2);
   color: var(--muted);
   font-size: 12px;
@@ -2938,7 +2956,7 @@ input[type="checkbox"]:checked::after {
   align-items: flex-start;
   gap: 10px;
   padding: 9px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: 10px;
   background: var(--surface);
   cursor: pointer;
@@ -2999,7 +3017,7 @@ input[type="checkbox"]:checked::after {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: 10px;
   background: var(--surface);
   font-size: 12px;
@@ -3056,7 +3074,7 @@ input[type="checkbox"]:checked::after {
   gap: 10px;
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: 10px;
   background: var(--surface);
   min-width: 0;
@@ -3097,7 +3115,7 @@ input[type="checkbox"]:checked::after {
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: 12px;
   background: var(--surface-2);
 }
@@ -3129,7 +3147,7 @@ input[type="checkbox"]:checked::after {
   flex-direction: column;
   gap: 4px;
   padding: 9px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: 10px;
   background: var(--surface);
 }
@@ -3274,7 +3292,7 @@ input[type="checkbox"]:checked::after {
   flex: 1 1 auto;
   overflow: auto;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   background: var(--surface);
   font-size: 13px;
@@ -3377,7 +3395,7 @@ input[type="checkbox"]:checked::after {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   background: var(--surface);
 }
@@ -3425,7 +3443,7 @@ input[type="checkbox"]:checked::after {
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   background: var(--surface);
 }
@@ -3435,7 +3453,7 @@ input[type="checkbox"]:checked::after {
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   background: var(--surface);
 }
@@ -3456,7 +3474,7 @@ input[type="checkbox"]:checked::after {
 .ext-log-viewer {
   margin-bottom: 16px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: 10px;
   background: var(--surface-2);
 }
@@ -3497,7 +3515,7 @@ input[type="checkbox"]:checked::after {
   display: grid;
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: 10px;
   background: var(--surface);
 }
@@ -3547,7 +3565,7 @@ input[type="checkbox"]:checked::after {
   flex-direction: column;
   gap: 8px;
   padding: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
 }
 
@@ -3623,7 +3641,7 @@ input[type="checkbox"]:checked::after {
   flex-direction: column;
   gap: 8px;
   padding: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   background: var(--surface);
 }
@@ -3692,7 +3710,7 @@ input[type="checkbox"]:checked::after {
   padding: 6px;
   border-radius: var(--radius-md);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   box-shadow: var(--shadow-lg);
   transform-origin: top left;
   animation: ctx-in 120ms cubic-bezier(0.4, 0, 0.2, 1);
