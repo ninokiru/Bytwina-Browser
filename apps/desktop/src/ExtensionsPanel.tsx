@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { cmd } from "./tabs";
 import { t, type Key } from "./i18n";
-import { CheckCircleIcon, PuzzleIcon, TrashIcon } from "./Icons";
+import { AlertIcon, CheckCircleIcon, PuzzleIcon, TrashIcon } from "./Icons";
 
 interface ExtInfo {
   id: string;
@@ -402,7 +402,10 @@ export default function ExtensionsPanel() {
                 ))
               )}
             </div>
-            <p className="ext-warn">{t("ext.untrusted")}</p>
+            <p className="ext-warn">
+  <AlertIcon />
+  <span>{t("ext.untrusted")}</span>
+ </p>
             <div className="row-inline">
               <button
                 type="button"

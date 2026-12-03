@@ -397,6 +397,20 @@ export default function Settings({
     void cmd("diagnostics").then((d) => setDiag(d as Diagnostics));
   };
 
+// Dựng bản tóm tắt "nhãn: giá trị" để dán kèm khi báo lỗi — không tự gửi đi đâu.
+const copyDiagnostics = () => {
+ const storage = diag ? (diag.dbAvailable ? t("settings.storageOk") : t("settings.storageOff")) : "—";
+ const rows = [
+ `${t("settings.version")}: ${diag?.appVersion ?? "—"}`,
+ `${t("settings.webview")}: ${diag?.webviewVersion ?? "—"}`,
+ `${t("settings.storage")}: ${storage}`,
+ ];
+ void navigator.clipboard
+ .writeText(rows.join("\n"))
+ .then(() => setMessage(t("settings.copied")))
+ .catch(() => undefined);
+};
+
   const changeAdblock = (on: boolean) => {
     setAb((v) => (v ? { ...v, enabled: on } : v));
     void cmd("adblock_set", { on: on ? "1" : "0" }).catch(() => undefined);
@@ -479,7 +493,7 @@ export default function Settings({
               }}
             >
               <s.icon />
-              <span>{t(s.label)}</span>
+              <span>{t(s.nav ?? s.label)}</span>
             </button>
           </Fragment>
         ))}
@@ -523,32 +537,40 @@ export default function Settings({
             </div>
           )}
           <PageCtx.Provider value={{ page, searching: query.trim() !== "" }}>
-          <Section id="settings-you" title={t("settings.you")}>
-            <dl className="diag">
-              <dt>{t("settings.version")}</dt>
-              <dd>{diag?.appVersion ?? "—"}</dd>
-              {diag?.bundleVersion && diag.bundleVersion !== diag.appVersion ? (
-                <>
-                  <dt>{t("settings.bundleVersion")}</dt>
-                  <dd>{diag.bundleVersion}</dd>
-                </>
-              ) : null}
-              <dt>{t("settings.webview")}</dt>
-              <dd>{diag?.webviewVersion ?? "—"}</dd>
-              <dt>{t("settings.storage")}</dt>
-              <dd>
-                {diag
-                  ? diag.dbAvailable
-                    ? t("settings.storageOk")
-                    : t("settings.storageOff")
-                  : "—"}
-              </dd>
-            </dl>
-            <p className="hint">{t("settings.youHint")}</p>
-            <button type="button" className="btn" onClick={loadDiagnostics}>
-              {t("settings.diagnostics")}
-            </button>
-          </Section>
+          <Section id="settings-you" title={t("settings.you")} lede={t("settings.youLede")}>
+ <dl className="diag">
+ <dt>{t("settings.version")}</dt>
+ <dd>{diag?.appVersion ?? "—"}</dd>
+ {diag?.bundleVersion && diag.bundleVersion !== diag.appVersion ? (
+ <>
+ <dt>{t("settings.bundleVersion")}</dt>
+ <dd>{diag.bundleVersion}</dd>
+ </>
+ ) : null}
+ <dt>{t("settings.webview")}</dt>
+ <dd>{diag?.webviewVersion ?? "—"}</dd>
+ <dt>{t("settings.storage")}</dt>
+ <dd>
+ {diag ? (
+ <span className={`diag-status ${diag.dbAvailable ? "ok" : "bad"}`}>
+ <span className="diag-dot" />
+ {diag.dbAvailable ? t("settings.storageOk") : t("settings.storageOff")}
+ </span>
+ ) : (
+ "—"
+ )}
+ </dd>
+ </dl>
+ <p className="hint">{t("settings.youHint")}</p>
+ <div className="settings-actions">
+ <button type="button" className="btn primary" onClick={copyDiagnostics}>
+ {t("settings.copyInfo")}
+ </button>
+ <button type="button" className="btn" onClick={loadDiagnostics}>
+ {t("settings.runDiagnostics")}
+ </button>
+ </div>
+ </Section>
 
           <Section id="settings-appearance" title={t("settings.appearance")}>
             <div className="settings-row">
@@ -1050,7 +1072,7 @@ export default function Settings({
   );
 }
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+function Section({ id, title, lede, children }: { id: string; title: string; lede?: string; children: ReactNode }) {
   // Master–detail: Section không được chọn không render gì cả, nên trang chỉ dài
   // bằng đúng mục đang xem như Cốc Cốc/Chrome.
   const { page, searching } = useContext(PageCtx);
@@ -1058,6 +1080,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
   return (
     <section id={id} className="settings-section">
       <h2 className="settings-title">{title}</h2>
+ {lede ? <p className="settings-lede">{lede}</p> : null}
       {children}
     </section>
   );
@@ -1073,22 +1096,22 @@ const PageCtx = createContext<{ page: string; searching: boolean }>({
 /// Mục lục trái của trang Cài đặt: mỗi mục có icon, thuộc một nhóm phân cách,
 /// và thứ tự phải khớp thứ tự các thẻ trong ô nội dung.
 /// `keywords` là từ khóa tìm kiếm, viết không dấu vì ô tìm kiếm bỏ dấu trước khi so.
-const SECTIONS: { id: string; label: Key; icon: ComponentType; group: number; keywords: string }[] =
+const SECTIONS: { id: string; label: Key; nav?: Key; icon: ComponentType; group: number; keywords: string }[] =
   [
     { id: "settings-you", label: "settings.you", icon: UserIcon, group: 0, keywords: "phien ban version webview du tru chan doan toan" },
     { id: "settings-appearance", label: "settings.appearance", icon: PaletteIcon, group: 0, keywords: "mau sang toi dark theme phong to zoom" },
-    { id: "settings-layout", label: "settings.layout", icon: GridIcon, group: 0, keywords: "tab doc ngang layout vertical chia man hinh" },
+    { id: "settings-layout", label: "settings.layout", nav: "settings.navWorkspace", icon: GridIcon, group: 0, keywords: "tab doc ngang layout vertical chia man hinh" },
     { id: "settings-newtab", label: "settings.newTabPage", icon: HomeIcon, group: 0, keywords: "trang moi new tab blank dashboard focus trong" },
     { id: "settings-search", label: "settings.search", icon: SearchIcon, group: 0, keywords: "cong cu tim kiem engine google duckduckgo trang chu homepage" },
     { id: "settings-startup", label: "settings.startup", icon: PowerIcon, group: 0, keywords: "khoi dong phien truoc restore" },
     { id: "settings-sessions", label: "settings.sessions", icon: LayersIcon, group: 0, keywords: "phien session luu ten tab restore khoi phuc" },
     { id: "settings-privacy", label: "settings.privacy", icon: LockIcon, group: 1, keywords: "rieng tu an danh cookie xoa lich su download data" },
-    { id: "settings-permissions", label: "settings.permissions", icon: KeyIcon, group: 1, keywords: "quyen camera micro thong bao vi tri clipboard site" },
-    { id: "settings-http", label: "settings.http", icon: GlobeIcon, group: 1, keywords: "http khong ma hoa origin cho phep router nas may in noi bo" },
-    { id: "settings-adblock", label: "settings.adblock", icon: ShieldIcon, group: 1, keywords: "chan quang cao tracker easylist abpvn" },
+    { id: "settings-permissions", label: "settings.permissions", nav: "settings.navPermissions", icon: KeyIcon, group: 1, keywords: "quyen camera micro thong bao vi tri clipboard site" },
+    { id: "settings-http", label: "settings.http", nav: "settings.navHttp", icon: GlobeIcon, group: 1, keywords: "http khong ma hoa origin cho phep router nas may in noi bo" },
+    { id: "settings-adblock", label: "settings.adblock", nav: "settings.navAdblock", icon: ShieldIcon, group: 1, keywords: "chan quang cao tracker easylist abpvn" },
     { id: "settings-performance", label: "settings.performance", icon: BoltIcon, group: 1, keywords: "hieu suat ram tab ngu sleep memory" },
     { id: "settings-downloads", label: "settings.downloads", icon: DownloadIcon, group: 1, keywords: "tai file thu muc downloads" },
-    { id: "settings-backup", label: "settings.backup", icon: BackupIcon, group: 1, keywords: "sao luu phuc hoi restore backup du phong database" },
+    { id: "settings-backup", label: "settings.backup", nav: "settings.navBackup", icon: BackupIcon, group: 1, keywords: "sao luu phuc hoi restore backup du phong database" },
     { id: "settings-languages", label: "settings.languages", icon: TranslateIcon, group: 1, keywords: "ngon ngu tieng viet english language" },
     { id: "settings-passwords", label: "settings.passwords", icon: KeyIcon, group: 2, keywords: "mat khau tu dong dien vault autofill" },
     { id: "settings-system", label: "settings.system", icon: SettingsIcon, group: 2, keywords: "trinh duyet mac dinh khoi dong cung windows dat lai reset" },

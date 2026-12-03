@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { cmd } from "./tabs";
 import { t, useLang } from "./i18n";
 import {
@@ -50,6 +50,14 @@ const EMPTY_FORM: FormState = {
 };
 
 const AUTO_LOCK_OPTIONS = [0, 1, 5, 15, 30, 60];
+
+// Khối .vault-* trong styles.css nằm ngoài vùng CSS được cấp cho phiên này, nên số
+// đo Fluent 2 của Kho mật khẩu đặt tạm bằng inline style (chỉ dùng token, không
+// hardcode màu). Chuyển hết vào styles.css ngay khi vùng đó được phép sửa.
+const TITLE_STYLE: CSSProperties = { color: "var(--text)", fontSize: 13, fontWeight: 600, lineHeight: 1.45 };
+const SUB_STYLE: CSSProperties = { color: "var(--muted)", fontSize: 12, lineHeight: 1.45 };
+const ICON_BTN_STYLE: CSSProperties = { width: 28, height: 28, borderRadius: 8 };
+const LINK_STYLE: CSSProperties = { fontSize: 12, lineHeight: 1.45 };
 
 /// Kho mật khẩu cục bộ: mật khẩu chủ chỉ dùng để suy khóa Argon2id ở backend,
 /// không được lưu. Giao diện này không tự điền vào trang web; người dùng bấm
@@ -286,7 +294,7 @@ export default function PasswordVault() {
             </div>
           </div>
         ) : (
-          <button type="button" className="vault-link" onClick={() => setWipeArmed(true)}>
+          <button type="button" className="vault-link" style={LINK_STYLE} onClick={() => setWipeArmed(true)}>
             {t("pw.forgot")}
           </button>
         )}
@@ -410,14 +418,17 @@ export default function PasswordVault() {
       )}
 
       {shown.length === 0 ? (
-        <p className="hint">{entries.length === 0 ? t("pw.empty") : t("pw.noMatch")}</p>
+ <div className="empty">
+  <KeyIcon />
+  <span>{entries.length === 0 ? t("pw.empty") : t("pw.noMatch")}</span>
+ </div>
       ) : (
         <ul className="vault-list">
           {shown.map((entry) => (
             <li key={entry.id}>
               <div className="vault-item-head">
-                <b>{entry.title || hostOf(entry.url) || t("pw.untitled")}</b>
-                <small>{entry.username || t("pw.noUsername")}</small>
+                <b style={TITLE_STYLE}>{entry.title || hostOf(entry.url) || t("pw.untitled")}</b>
+                <small style={SUB_STYLE}>{entry.username || t("pw.noUsername")}</small>
               </div>
               <div className="vault-item-body">
                 <span className="vault-secret">
@@ -427,6 +438,7 @@ export default function PasswordVault() {
                   <button
                     type="button"
                     className="icon-btn"
+ style={ICON_BTN_STYLE}
                     title={revealed[entry.id] ? t("pw.hide") : t("pw.show")}
                     onClick={() => reveal(entry.id)}
                   >
@@ -435,6 +447,7 @@ export default function PasswordVault() {
                   <button
                     type="button"
                     className="icon-btn"
+ style={ICON_BTN_STYLE}
                     title={t("pw.copy")}
                     onClick={() => copy(entry.id)}
                   >
@@ -446,6 +459,7 @@ export default function PasswordVault() {
                   <button
                     type="button"
                     className="icon-btn danger"
+ style={ICON_BTN_STYLE}
                     title={t("pw.delete")}
                     onClick={() => remove(entry)}
                   >
@@ -453,7 +467,7 @@ export default function PasswordVault() {
                   </button>
                 </span>
               </div>
-              {entry.url && <small className="vault-url">{entry.url}</small>}
+              {entry.url && <small className="vault-url" style={SUB_STYLE}>{entry.url}</small>}
             </li>
           ))}
         </ul>
@@ -476,7 +490,7 @@ export default function PasswordVault() {
           </div>
         </div>
       ) : (
-        <button type="button" className="vault-link" onClick={() => setWipeArmed(true)}>
+        <button type="button" className="vault-link" style={LINK_STYLE} onClick={() => setWipeArmed(true)}>
           {t("pw.wipe")}
         </button>
       )}

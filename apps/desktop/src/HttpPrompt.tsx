@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { cmd } from "./tabs";
 import { t } from "./i18n";
+import { AlertIcon } from "./Icons";
 
 export interface HttpAsk {
   origin: string;
@@ -29,7 +30,10 @@ export default function HttpPrompt({ ask, onDone }: { ask: HttpAsk; onDone: () =
         <h2 className="http-title">{t("http.title")}</h2>
         <p className="http-origin">{ask.origin}</p>
         <p className="http-url">{ask.url}</p>
-        <p className="http-body">{t("http.body")}</p>
+        <p className="http-body">
+  <AlertIcon />
+  <span>{t("http.body")}</span>
+ </p>
         <label className="http-remember">
           <input
             type="checkbox"

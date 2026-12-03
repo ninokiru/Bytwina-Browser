@@ -1,194 +1,246 @@
-/* Download Overlay — thẻ kính nổi ở góc dưới phải, bo 16px, viền mảnh. */
+/* Download Overlay — thẻ nổi góc dưới phải, viền hairline 1px, bo 14px, đổ bóng độ cao 3. */
 .dl-overlay {
- position: fixed;
- right: 16px;
- bottom: 16px;
- z-index: 100;
- display: flex;
- flex-direction: column;
- gap: 8px;
- pointer-events: none;
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
 }
 
 /* Tab dọc: thanh công cụ chỉ rộng 260px nên thẻ neo phải 16px sẽ bị cắt mất
    nửa. Neo hai bên trong cột thay vì một góc. */
 .chrome.vertical .dl-overlay {
- left: 8px;
- right: 8px;
- bottom: 8px;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
 }
 
 .chrome.vertical .dl-toast {
- min-width: 0;
- max-width: none;
- width: 100%;
+  min-width: 0;
+  max-width: none;
+  width: 100%;
 }
 
+/* Mỗi hàng tải: nền kính, viền mảnh, cao tối thiểu 48px để đủ vùng chạm. */
 .dl-toast {
- display: flex;
- align-items: center;
- gap: 12px;
- min-width: 280px;
- max-width: 420px;
- padding: 12px 14px;
- pointer-events: auto;
- color: var(--text);
- background: var(--glass-fill);
- border: 1px solid var(--glass-edge);
- border-radius: 16px;
- box-shadow: var(--elev-3);
- backdrop-filter: blur(12px);
- -webkit-backdrop-filter: blur(12px);
- animation: dl-slide-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 280px;
+  max-width: 400px;
+  min-height: 48px;
+  padding: 12px;
+  pointer-events: auto;
+  color: var(--text);
+  background: var(--glass-fill);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elev-3);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  animation: dl-slide-in 0.18s ease-out;
 }
 
 @keyframes dl-slide-in {
- from {
-  opacity: 0;
-  transform: translateY(12px) scale(0.98);
- }
- to {
-  opacity: 1;
-  transform: none;
- }
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .dl-toast.exiting {
- animation: dl-slide-out 0.2s ease-in forwards;
+  animation: dl-slide-out 0.16s ease-in forwards;
 }
 
 @keyframes dl-slide-out {
- to {
-  opacity: 0;
-  transform: translateY(8px) scale(0.98);
- }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
 }
 
-/* Ô biểu tượng thu nhỏ: nền nhấn nhẹ thay cho ký tự trần. */
+/* Ô biểu tượng: nền nhấn nhẹ thay cho ký tự trần; hoàn tất xanh, lỗi đỏ. */
 .dl-icon {
- display: grid;
- width: 28px;
- height: 28px;
- flex: 0 0 28px;
- place-items: center;
- color: var(--brand);
- font-size: var(--text-sm);
- font-weight: bold;
- background: color-mix(in srgb, var(--brand) 12%, transparent);
- border-radius: 9px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  border-radius: var(--radius-sm);
 }
 
-/* Tải lỗi: biểu tượng cảnh báo màu đỏ. Trước đây dựa vào :has(:contains("✓"))
-   — CSS không có :contains nên quy tắc này chưa bao giờ chạy. */
 .dl-icon.failed {
- color: var(--danger);
- background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 
 .dl-icon svg {
- width: 16px;
- height: 16px;
+  width: 16px;
+  height: 16px;
 }
 
 .dl-info {
- flex: 1;
- min-width: 0;
- overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
+/* Tên tệp: 13px đậm vừa, cắt ellipsis một dòng. */
 .dl-name {
- overflow: hidden;
- color: var(--text);
- font-size: var(--text-sm);
- font-weight: 600;
- line-height: 1.4;
- text-overflow: ellipsis;
- white-space: nowrap;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+/* Dòng phụ: thời gian + nguồn, 12px màu dịu (>=4.5:1 trên nền kính). */
 .dl-meta {
- display: flex;
- align-items: center;
- gap: 6px;
- margin-top: 2px;
- color: var(--muted);
- font-size: var(--text-xs);
- line-height: 1.45;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
 }
 
 .dl-link {
- max-width: 200px;
- overflow: hidden;
- color: var(--accent);
- text-decoration: none;
- text-overflow: ellipsis;
- white-space: nowrap;
-}
-.dl-link:hover {
- text-decoration: underline;
- text-underline-offset: 2px;
-}
-.dl-link:focus-visible {
- outline: 2px solid var(--ring);
- outline-offset: 2px;
- border-radius: 4px;
+  max-width: 200px;
+  overflow: hidden;
+  color: var(--accent);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+.dl-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dl-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Nhóm nút chỉ hiện khi hover/focus-within nhưng vẫn tab tới được. */
 .dl-actions {
- display: flex;
- flex: 0 0 auto;
- gap: 4px;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  align-self: center;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.dl-toast:hover .dl-actions,
+.dl-toast:focus-within .dl-actions {
+  opacity: 1;
 }
 
 .dl-btn {
- display: grid;
- width: 30px;
- height: 30px;
- padding: 0;
- place-items: center;
- color: var(--muted);
- font-size: var(--text-sm);
- background: transparent;
- border: 0;
- border-radius: 10px;
- cursor: pointer;
- transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
-}
-.dl-btn svg {
- width: 16px;
- height: 16px;
-}
-.dl-btn:hover {
- color: var(--text);
- background: var(--surface-3);
-}
-.dl-btn:active {
- transform: translateY(0.5px);
-}
-.dl-btn:focus-visible {
- outline: 2px solid var(--ring);
- outline-offset: 2px;
-}
-.dl-btn.close:hover {
- color: var(--surface);
- background: var(--danger);
+  display: grid;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  place-items: center;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
-/* Responsive: màn hình nhỏ thu gọn */
+.dl-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dl-btn:hover {
+  color: var(--text);
+  background: var(--surface-3);
+  border-color: var(--hairline);
+  box-shadow: var(--elev-1);
+  transform: translateY(-1px);
+}
+
+.dl-btn:active {
+  box-shadow: none;
+  transform: translateY(0.5px);
+}
+
+.dl-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.dl-btn.close:hover {
+  color: var(--accent-text);
+  background: var(--danger);
+  border-color: transparent;
+}
+
+/* Thanh tiến trình: track 4px, fill đổi màu theo trạng thái. */
+.dl-progress {
+  height: 4px;
+  margin-top: 6px;
+  overflow: hidden;
+  background: var(--surface-3);
+  border-radius: var(--radius-full);
+}
+
+.dl-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+  transition: width 0.2s ease;
+}
+
+.dl-progress-fill.done {
+  background: var(--success);
+}
+
+.dl-progress-fill.failed {
+  background: var(--danger);
+}
+
+/* Responsive: màn hình nhỏ thu gọn, luôn hiện nút vì không có hover. */
 @media (max-width: 480px) {
- .dl-overlay {
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
- }
- .dl-toast {
-  min-width: 0;
-  max-width: none;
- }
- .dl-link { max-width: 120px; }
+  .dl-overlay {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+  }
+  .dl-toast {
+    min-width: 0;
+    max-width: none;
+  }
+  .dl-link { max-width: 120px; }
+  .dl-actions { opacity: 1; }
+}
+
+@media (hover: none) {
+  .dl-actions { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
- .dl-toast, .dl-toast.exiting { animation: none; }
- .dl-btn { transition: none; }
+  .dl-toast, .dl-toast.exiting { animation: none; }
+  .dl-btn, .dl-actions, .dl-progress-fill { transition: none; }
+  .dl-btn:hover, .dl-btn:active { transform: none; }
 }

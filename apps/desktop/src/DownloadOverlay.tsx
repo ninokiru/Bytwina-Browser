@@ -142,6 +142,9 @@ export default function DownloadOverlay() {
               <span>·</span>
               <a className="dl-link" href={t.url} target="_blank" rel="noopener">{t.url.slice(0, 50)}…</a>
             </div>
+              <div className="dl-progress" aria-hidden="true">
+                <span className={`dl-progress-fill ${t.success ? "done" : "failed"}`} style={{ width: "100%" }} />
+              </div>
           </div>
           <div className="dl-actions">
             <button className="dl-btn" onClick={() => void openPath(t.id, false)} title={en ? "Open file" : "Mở tệp"}>

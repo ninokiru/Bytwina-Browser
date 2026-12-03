@@ -189,8 +189,8 @@ input[type="checkbox"]:disabled {
 }
 
 .settings-title {
-  font-size: 20px;
-  line-height: 28px;
+  font-size: 18px;
+  line-height: 24px;
   font-weight: 600;
 }
 
