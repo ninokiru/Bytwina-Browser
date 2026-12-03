@@ -14,18 +14,165 @@
   gap: 12px;
 }
 
-/* ---- Cửa sổ Cài đặt ---- */
-.settings-title {
+/* ---- Cửa sổ Cài đặt ----
+   Một cột nội dung 860px canh trái như Chrome/Edge: hàng và nút không còn kéo
+   hết bề ngang cửa sổ, mắt không phải nhảy từ mép này sang mép kia. */
+.settings > .settings-search,
+.settings > .settings-results,
+.settings > .settings-section {
+  max-width: 860px;
+}
+
+/* Tiêu đề nhóm có ô icon nhỏ để mắt bám được cấu trúc trang. */
+.settings-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+}
+
+.settings-head-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.settings-head-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.settings-head .settings-title {
+  margin: 0;
   letter-spacing: -0.02em;
 }
 
-.settings-row {
-  padding: 10px 0;
+.settings-lede {
+  max-width: 68ch;
+}
+
+/* Nhãn phụ trong một thẻ (ví dụ "Màu nhấn") đọc như tiêu đề nhỏ, không lẫn với hàng. */
+.settings-label {
+  margin: 18px 0 8px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Hàng cài đặt: nhãn trái, điều khiển phải, cao tối thiểu 48px cho ngón tay. */
+.settings-section .settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 12px 0;
   border-bottom: 1px solid var(--divider);
+}
+
+.settings-row > .sel {
+  flex: 0 0 auto;
+}
+
+/* Nút trong Cài đặt đứng một mình, không kéo hết bề ngang và không xuống dòng. */
+.settings .btn {
+  white-space: nowrap;
+  align-self: flex-start;
+}
+
+.settings .btn.block {
+  width: auto;
+}
+
+.settings .settings-actions,
+.settings .settings-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings .settings-actions {
+  margin-top: 14px;
+}
+
+/* Ô nhập một dòng không cần rộng bằng cả cửa sổ. */
+.settings .settings-stack .field,
+.settings .settings-row .field,
+.settings .vault .field {
+  max-width: 460px;
+}
+
+/* Vùng luật chặn tự viết: monospace, nhiều dòng, rộng hết thẻ. */
+.settings .settings-custom-rules {
+  width: 100%;
+  max-width: none;
+  min-height: 96px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  resize: vertical;
 }
 
 .btn.danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+/* Mục lục trái: nhóm có nhãn chữ, danh sách cuộn được khi cửa sổ thấp. */
+.settings-nav {
+  scrollbar-width: thin;
+}
+
+.settings-nav-group {
+  margin: 10px 0 4px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.settings-nav-item {
+  min-height: 34px;
+}
+
+/* Trạng thái rỗng dùng chung: icon mờ, tiêu đề, một câu giải thích. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty-state > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--faint);
+}
+
+.empty-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty-desc {
+  margin: 0;
+  max-width: 46ch;
+  font-size: var(--text-xs);
+  line-height: 1.55;
 }
 
 /* ---- Hộp thoại cập nhật ---- */
@@ -39,4 +186,56 @@
 .update-welcome-notes {
   font-size: 12px;
   line-height: 1.6;
+}
+
+/* Danh sách origin đã lưu: gom thành một thẻ, mỗi dòng ngăn bằng hairline. */
+.settings-section .permission-list {
+ list-style: none;
+ margin: 6px 0 0;
+ padding: 0;
+ border: 1px solid var(--border);
+ border-radius: var(--radius-lg);
+ background: var(--surface);
+ overflow: hidden;
+}
+.settings-section .permission-list li {
+ display: flex;
+ align-items: center;
+ gap: 12px;
+ margin: 0;
+ padding: 10px 12px;
+ border: 0;
+ border-bottom: 1px solid var(--divider);
+ border-radius: 0;
+ background: transparent;
+}
+.settings-section .permission-list li:last-child {
+ border-bottom: 0;
+}
+.settings-section .permission-origin {
+ flex: 1 1 auto;
+ min-width: 0;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ white-space: nowrap;
+ font-size: var(--text-sm);
+ font-weight: 600;
+}
+.settings-section .permission-kinds {
+ flex: 0 1 auto;
+ color: var(--muted);
+ font-size: var(--text-xs);
+}
+.settings-section .permission-list li .btn {
+ flex: 0 0 auto;
+}
+
+/* Nhịp dọc cho các dòng phụ trong thẻ cài đặt. */
+.settings-section .hint {
+ margin: 8px 0 0;
+ line-height: 1.55;
+ color: var(--muted);
+}
+.settings-section .permission-list + .hint {
+ margin-top: 10px;
 }

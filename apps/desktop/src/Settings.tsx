@@ -483,7 +483,10 @@ const copyDiagnostics = () => {
         </div>
         {SECTIONS.map((s, i) => (
           <Fragment key={s.id}>
-            {i > 0 && SECTIONS[i - 1].group !== s.group && <div className="settings-nav-sep" />}
+ {i > 0 && SECTIONS[i - 1].group !== s.group && <div className="settings-nav-sep" />}
+ {i === 0 || SECTIONS[i - 1].group !== s.group ? (
+ <p className="settings-nav-group">{t(GROUP_LABELS[s.group])}</p>
+ ) : null}
             <button
               type="button"
               className={`settings-nav-item${page === s.id ? " active" : ""}`}
@@ -572,7 +575,7 @@ const copyDiagnostics = () => {
  </div>
  </Section>
 
-          <Section id="settings-appearance" title={t("settings.appearance")}>
+          <Section id="settings-appearance" title={t("settings.appearance")} lede={t("settings.appearanceLede")}>
             <div className="settings-row">
               {t("settings.theme")}
               <Select
@@ -629,7 +632,7 @@ const copyDiagnostics = () => {
             </div>
           </Section>
 
-          <Section id="settings-layout" title={t("settings.layout")}>
+          <Section id="settings-layout" title={t("settings.layout")} lede={t("settings.layoutLede")}>
             <div className="settings-row">
               {t("settings.tabLayout")}
               <Select
@@ -660,7 +663,7 @@ const copyDiagnostics = () => {
             )}
           </Section>
 
-          <Section id="settings-newtab" title={t("settings.newTabPage")}>
+          <Section id="settings-newtab" title={t("settings.newTabPage")} lede={t("settings.newtabLede")}>
             <div className="settings-row">
               {t("settings.newTabLayout")}
               <Select
@@ -676,7 +679,7 @@ const copyDiagnostics = () => {
             <p className="hint">{t("settings.newTabHint")}</p>
           </Section>
 
-          <Section id="settings-search" title={t("settings.search")}>
+          <Section id="settings-search" title={t("settings.search")} lede={t("settings.searchLede")}>
             <p className="settings-label">{t("settings.searchEngine")}</p>
             <div className="choice-list" role="radiogroup" aria-label={t("settings.searchEngine")}>
               {ENGINES.map((en) => (
@@ -722,7 +725,7 @@ const copyDiagnostics = () => {
             <p className="hint">{t("settings.httpsOnlyHint")}</p>
           </Section>
 
-          <Section id="settings-startup" title={t("settings.startup")}>
+          <Section id="settings-startup" title={t("settings.startup")} lede={t("settings.startupLede")}>
             <div className="settings-row">
               {t("settings.startup")}
               <Select
@@ -741,11 +744,11 @@ const copyDiagnostics = () => {
             <p className="hint">{t("settings.startupHint")}</p>
           </Section>
 
-          <Section id="settings-sessions" title={t("settings.sessions")}>
+          <Section id="settings-sessions" title={t("settings.sessions")} lede={t("settings.sessionsLede")}>
             <SessionManager />
           </Section>
 
-          <Section id="settings-privacy" title={t("settings.privacy")}>
+          <Section id="settings-privacy" title={t("settings.privacy")} lede={t("settings.privacyLede")}>
             <label className="settings-row">
               {t("settings.privateMode")}
               <input
@@ -809,7 +812,7 @@ const copyDiagnostics = () => {
               />
             </div>
             <p className="hint">{t("settings.clearRangeHint")}</p>
-            <button type="button" className="btn danger block" onClick={clearData}>
+            <button type="button" className="btn danger" onClick={clearData}>
               <TrashIcon /> {t("settings.clearData")}
             </button>
             {message && (
@@ -819,10 +822,14 @@ const copyDiagnostics = () => {
             )}
           </Section>
 
-          <Section id="settings-permissions" title={t("settings.permissions")}>
+          <Section id="settings-permissions" title={t("settings.permissions")} lede={t("settings.permissionsLede")}>
             <p className="hint">{t("settings.permissionsHint")}</p>
             {permOrigins.length === 0 ? (
-              <p className="hint">{t("settings.permissionsEmpty")}</p>
+ <div className="empty-state">
+ <ShieldIcon />
+ <p className="empty-title">{t("settings.permissionsEmpty")}</p>
+ <p className="empty-desc">{t("settings.permissionsEmptyDesc")}</p>
+ </div>
             ) : (
               <ul className="permission-list">
                 {permOrigins.map(([origin, items]) => (
@@ -847,10 +854,14 @@ const copyDiagnostics = () => {
             )}
           </Section>
 
-          <Section id="settings-http" title={t("settings.http")}>
+          <Section id="settings-http" title={t("settings.http")} lede={t("settings.httpLede")}>
             <p className="hint">{t("settings.httpHint")}</p>
             {httpOrigins.length === 0 ? (
-              <p className="hint">{t("settings.httpEmpty")}</p>
+ <div className="empty-state">
+ <GlobeIcon />
+ <p className="empty-title">{t("settings.httpEmpty")}</p>
+ <p className="empty-desc">{t("settings.httpEmptyDesc")}</p>
+ </div>
             ) : (
               <ul className="permission-list">
                 {httpOrigins.map((origin) => (
@@ -865,7 +876,7 @@ const copyDiagnostics = () => {
             )}
           </Section>
 
-          <Section id="settings-adblock" title={t("settings.adblock")}>
+          <Section id="settings-adblock" title={t("settings.adblock")} lede={t("settings.adblockLede")}>
             <label className="settings-row">
               {t("settings.adblockRow")}
               <input
@@ -874,7 +885,7 @@ const copyDiagnostics = () => {
                 onChange={(e) => changeAdblock(e.target.checked)}
               />
             </label>
-            <p className="hint">{t("settings.adblockLists")}</p>
+ <p className="settings-label">{t("settings.adblockLists")}</p>
             {ab && ab.lists.length > 0 ? (
               <ul className="permission-list">
                 {ab.lists.map((name) => (
@@ -901,26 +912,32 @@ const copyDiagnostics = () => {
                 : t("settings.adblockNever")}
             </p>
             <p className="hint">{t("settings.adblockHint")}</p>
-            <button type="button" className="btn block" disabled={abBusy} onClick={updateAdblock}>
-              {abBusy ? t("settings.adblockUpdating") : t("settings.adblockUpdate")}
-            </button>
-            <button type="button" className="btn block" onClick={openAdblockFolder}>
-              {t("settings.adblockFolder")}
-            </button>
-            <textarea
-              className="field settings-custom-rules"
+ <div className="settings-actions">
+ <button type="button" className="btn primary" disabled={abBusy} onClick={updateAdblock}>
+ {abBusy ? t("settings.adblockUpdating") : t("settings.adblockUpdate")}
+ </button>
+ <button type="button" className="btn" onClick={openAdblockFolder}>
+ {t("settings.adblockFolder")}
+ </button>
+ </div>
+ <p className="settings-label">{t("settings.customRulesTitle")}</p>
+ <p className="hint">{t("settings.customRulesHint")}</p>
+ <textarea
+ className="field settings-custom-rules"
               value={customRules}
               onChange={(e) => setCustomRules(e.target.value)}
               onFocus={loadCustomRules}
-              placeholder="example.com##.sponsor\n||ads.example^"
+              placeholder={"example.com##.sponsor\n||ads.example^"}
               aria-label={t("settings.customRulesAria")}
             />
-            <button type="button" className="btn block" disabled={customRulesBusy} onClick={saveCustomRules}>
-              {customRulesBusy ? t("settings.customRulesSaving") : t("settings.customRulesSave")}
-            </button>
+ <div className="settings-actions">
+ <button type="button" className="btn" disabled={customRulesBusy} onClick={saveCustomRules}>
+ {customRulesBusy ? t("settings.customRulesSaving") : t("settings.customRulesSave")}
+ </button>
+ </div>
           </Section>
 
-          <Section id="settings-performance" title={t("settings.performance")}>
+          <Section id="settings-performance" title={t("settings.performance")} lede={t("settings.performanceLede")}>
             <div className="settings-row">
               {t("settings.sleep")}
               <Select
@@ -940,7 +957,7 @@ const copyDiagnostics = () => {
             <p className="hint">{t("settings.performanceHint")}</p>
           </Section>
 
-          <Section id="settings-downloads" title={t("settings.downloads")}>
+          <Section id="settings-downloads" title={t("settings.downloads")} lede={t("settings.downloadsLede")}>
             <input
               className="field"
               value={downloadDir}
@@ -954,7 +971,7 @@ const copyDiagnostics = () => {
             <p className="hint">{t("settings.downloadsHint")}</p>
           </Section>
 
-          <Section id="settings-backup" title={t("settings.backup")}>
+          <Section id="settings-backup" title={t("settings.backup")} lede={t("settings.backupLede")}>
             <p className="hint">{t("settings.backupHint")}</p>
             <div className="settings-row-actions">
               <button type="button" className="btn" disabled={backupBusy} onClick={createBackup}>
@@ -965,7 +982,11 @@ const copyDiagnostics = () => {
               </button>
             </div>
             {backups.length === 0 ? (
-              <p className="hint">{t("settings.backupEmpty")}</p>
+ <div className="empty-state">
+ <BackupIcon />
+ <p className="empty-title">{t("settings.backupEmpty")}</p>
+ <p className="empty-desc">{t("settings.backupEmptyDesc")}</p>
+ </div>
             ) : (
               <ul
                 style={{
@@ -1004,7 +1025,7 @@ const copyDiagnostics = () => {
             {restoreQueued && <p className="hint">{t("settings.backupRestart")}</p>}
           </Section>
 
-          <Section id="settings-languages" title={t("settings.languages")}>
+          <Section id="settings-languages" title={t("settings.languages")} lede={t("settings.languagesLede")}>
             <div className="settings-row">
               {t("settings.language")}
               <Select
@@ -1018,11 +1039,11 @@ const copyDiagnostics = () => {
             </div>
           </Section>
 
-          <Section id="settings-passwords" title={t("settings.passwords")}>
+          <Section id="settings-passwords" title={t("settings.passwords")} lede={t("settings.passwordsLede")}>
             <PasswordVault />
           </Section>
 
-          <Section id="settings-system" title={t("settings.system")}>
+          <Section id="settings-system" title={t("settings.system")} lede={t("settings.systemLede")}>
             <label className="settings-row">
               {t("settings.autostart")}
               <input
@@ -1076,10 +1097,18 @@ function Section({ id, title, lede, children }: { id: string; title: string; led
   // Master–detail: Section không được chọn không render gì cả, nên trang chỉ dài
   // bằng đúng mục đang xem như Cốc Cốc/Chrome.
   const { page, searching } = useContext(PageCtx);
-  if (searching || page !== id) return null;
+ if (searching || page !== id) return null;
+ const meta = SECTIONS.find((x) => x.id === id);
   return (
     <section id={id} className="settings-section">
-      <h2 className="settings-title">{title}</h2>
+ <div className="settings-head">
+ {meta ? (
+ <span className="settings-head-icon" aria-hidden="true">
+ <meta.icon />
+ </span>
+ ) : null}
+ <h2 className="settings-title">{title}</h2>
+ </div>
  {lede ? <p className="settings-lede">{lede}</p> : null}
       {children}
     </section>
@@ -1096,6 +1125,8 @@ const PageCtx = createContext<{ page: string; searching: boolean }>({
 /// Mục lục trái của trang Cài đặt: mỗi mục có icon, thuộc một nhóm phân cách,
 /// và thứ tự phải khớp thứ tự các thẻ trong ô nội dung.
 /// `keywords` là từ khóa tìm kiếm, viết không dấu vì ô tìm kiếm bỏ dấu trước khi so.
+const GROUP_LABELS: Key[] = ["settings.groupBrowse", "settings.groupPrivacy", "settings.groupTools"];
+
 const SECTIONS: { id: string; label: Key; nav?: Key; icon: ComponentType; group: number; keywords: string }[] =
   [
     { id: "settings-you", label: "settings.you", icon: UserIcon, group: 0, keywords: "phien ban version webview du tru chan doan toan" },

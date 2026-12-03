@@ -410,40 +410,46 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   session_delete_named: () => null,
 };
 
-(globalThis as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {
-  transformCallback: (cb: (payload: unknown) => void, once?: boolean) => {
-    const id = Math.floor(Math.random() * 1_000_000);
-    (window as unknown as Record<string, unknown>)[`_${id}`] = (payload: unknown) => {
-      cb(payload);
-      if (once) delete (window as unknown as Record<string, unknown>)[`_${id}`];
-    };
-    return id;
-  },
-  invoke: async (command: string, payload?: Record<string, unknown>) => {
-    if (command === "browser_command") {
-      const action = String(payload?.action ?? "");
-      const args = (payload?.args ?? {}) as Record<string, unknown>;
-      return replies[action]?.(args) ?? null;
-    }
-    // @tauri-apps/api/event gọi plugin:event|listen với handler là id của callback
-    // đã transform; nối nó vào mock để các sự kiện browser://... chạy trong preview.
-    if (command === "plugin:event|listen") {
-      const event = String(payload?.event ?? "");
-      const handlerId = Number(payload?.handler ?? -1);
-      const cb = (window as unknown as Record<string, unknown>)[`_${handlerId}`];
-      if (typeof cb === "function") {
-        void mockListen(event, (e) => (cb as (v: unknown) => void)(e));
-      }
-      return 0;
-    }
-    if (command === "plugin:event|unlisten" || command === "plugin:event|emit") return null;
-    return null;
-  },
-  // Giả lập event emit (browser://page, browser://permission, v.v.)
-  emit: (event: string, data: unknown) => {
-    const mock = (window as any).__TAURI_EVENT_MOCK__;
-    if (mock?.emit) mock.emit(event, data);
-  },
+// Trong cửa sổ Tauri thật, __TAURI_INTERNALS__ là thuộc tính chỉ đọc nên phép gán
+// dưới đây ném TypeError; bọc lại để preview mở được ngay trong app đang chạy.
+try {
+ (globalThis as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {
+   transformCallback: (cb: (payload: unknown) => void, once?: boolean) => {
+     const id = Math.floor(Math.random() * 1_000_000);
+     (window as unknown as Record<string, unknown>)[`_${id}`] = (payload: unknown) => {
+       cb(payload);
+       if (once) delete (window as unknown as Record<string, unknown>)[`_${id}`];
+     };
+     return id;
+   },
+   invoke: async (command: string, payload?: Record<string, unknown>) => {
+     if (command === "browser_command") {
+       const action = String(payload?.action ?? "");
+       const args = (payload?.args ?? {}) as Record<string, unknown>;
+       return replies[action]?.(args) ?? null;
+     }
+     // @tauri-apps/api/event gọi plugin:event|listen với handler là id của callback
+     // đã transform; nối nó vào mock để các sự kiện browser://... chạy trong preview.
+     if (command === "plugin:event|listen") {
+       const event = String(payload?.event ?? "");
+       const handlerId = Number(payload?.handler ?? -1);
+       const cb = (window as unknown as Record<string, unknown>)[`_${handlerId}`];
+       if (typeof cb === "function") {
+         void mockListen(event, (e) => (cb as (v: unknown) => void)(e));
+       }
+       return 0;
+     }
+     if (command === "plugin:event|unlisten" || command === "plugin:event|emit") return null;
+     return null;
+   },
+   // Giả lập event emit (browser://page, browser://permission, v.v.)
+   emit: (event: string, data: unknown) => {
+     const mock = (window as any).__TAURI_EVENT_MOCK__;
+     if (mock?.emit) mock.emit(event, data);
+   },
+ }
+} catch {
+ // Đang chạy trong WebView2 của ứng dụng: dùng IPC thật.
 };
 
 const { default: App } = await import("./App");

@@ -101,7 +101,7 @@ export default function SessionManager() {
           {t("bar.newTab")}
         </button>
       </div>
-      <p className="settings-soon">{t("sessions.hint")}</p>
+ <p className="hint">{t("sessions.hint")}</p>
 
       {/* Phần tìm kiếm/filter */}
       <div className="session-filter">
@@ -118,7 +118,11 @@ export default function SessionManager() {
 
       {/* Danh sách phiên đã lưu - hiển thị với preview tab và actions */}
       {filteredSessions.length === 0 ? (
-        <p className="settings-soon">{t("sessions.noTabs")}</p>
+        <div className="empty-state">
+ <LayersIcon />
+ <p className="empty-title">{t("sessions.noTabs")}</p>
+ <p className="empty-desc">{t("sessions.noTabsDesc")}</p>
+ </div>
       ) : (
         <ul className="session-list">
           {filteredSessions.map((s) => (
