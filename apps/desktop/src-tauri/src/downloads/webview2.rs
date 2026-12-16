@@ -155,9 +155,15 @@ fn on_state(app: &AppHandle, id: u32, op: &ICoreWebView2DownloadOperation) {
     let completed = raw == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED;
     let interrupted = raw == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED;
     if !completed && !interrupted {
+        // IN_PROGRESS: sau Resume (hoặc lần đầu). Chỉ những mục đang chờ Resume
+        // (interrupted + can_resume) mới được đưa lại "progressing"; mục đang
+        // chạy bình thường thì không phát thêm sự kiện.
+        let state = app.state::<DownloadState>();
+        if let Some(item) = state.resuming(id) {
+            emit(app, item);
+        }
         return;
     }
-    let state_name = if completed { "completed" } else { "interrupted" };
     let mut raw_path = PWSTR::null();
     let path = if unsafe { op.ResultFilePath(&mut raw_path) }.is_ok() {
         take_pwstr(raw_path)
@@ -165,6 +171,23 @@ fn on_state(app: &AppHandle, id: u32, op: &ICoreWebView2DownloadOperation) {
         String::new()
     };
     let state = app.state::<DownloadState>();
+    if interrupted {
+        // Mất mạng: WebView2 vẫn giữ tệp dở và cho phép `Resume` nếu máy chủ hỗ
+        // trợ Range. Khi đó giữ đối tượng COM lại và để UI chọn "Tiếp tục".
+        // BOOL của Win32 là i32: khởi tạo 0 = false, đọc raw != 0.
+        let mut can: i32 = 0;
+        let can_resume = unsafe { op.CanResume(&mut can) }.is_ok() && can != 0;
+        if can_resume {
+            // Nếu Tauri đã báo Finished cho lượt gián đoạn này trước khi ta tới
+            // đây thì mục đã bị dọn (state.get ở trên trả None): khi đó không
+            // giữ COM lại vì chẳng còn nút nào sẽ gọi Resume.
+            if let Some(item) = state.pause(id, &path) {
+                emit(app, item);
+                return;
+            }
+        }
+    }
+    let state_name = if completed { "completed" } else { "interrupted" };
     if let Some(item) = state.finish(id, &path, state_name) {
         emit(app, item);
     }
@@ -176,6 +199,24 @@ fn on_state(app: &AppHandle, id: u32, op: &ICoreWebView2DownloadOperation) {
 
 fn emit(app: &AppHandle, item: ActiveDownload) {
     let _ = app.emit_to("toolbar", EVENT, item);
+}
+
+/// Tiếp tục một lượt tải đang gián đoạn. `Resume()` phải chạy trên luồng UI
+/// (đối tượng COM nằm trong `LIVE` ở thread-local), nên lệnh IPC xếp việc rồi
+/// trả về; UI cập nhật qua sự kiện `browser://download`.
+pub fn resume(app: &AppHandle, id: u32) {
+    let _ = app.run_on_main_thread(move || {
+        LIVE.with(|r| {
+            if let Some(op) = r.borrow().get(&id) {
+                if let Err(e) = unsafe { op.Resume() } {
+                    log::debug!("download {id} Resume: {e}");
+                }
+            }
+        });
+        // Không tự đổi state ở đây: StateChanged(IN_PROGRESS) / BytesReceived sẽ
+        // làm việc đó khi Resume thật sự chạy, còn nếu Resume() bị từ chối thì
+        // UI vẫn thấy nút "Tiếp tục" thay vì kẹt ở thanh tiến độ ảo.
+    });
 }
 
 /// Huỷ một lượt tải. `Cancel()` phải chạy trên luồng UI, nơi giữ đối tượng COM,

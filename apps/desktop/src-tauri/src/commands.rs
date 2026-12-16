@@ -943,6 +943,13 @@ pub async fn browser_command(
             crate::downloads::cancel(&app, id);
             Ok(Value::Null)
         }
+        // Tiếp tục sau gián đoạn (mất mạng): WebView2 chỉ cho Resume khi máy chủ
+        // hỗ trợ Range, nên UI chỉ hiện nút khi `canResume`.
+        "download_resume" => {
+            let id = arg("id")?.parse::<u32>().map_err(|_| "id không hợp lệ")?;
+            crate::downloads::resume(&app, id);
+            Ok(Value::Null)
+        }
         // ===== M4: riêng tư và xóa dữ liệu =====
         "private_set" => {
             browser::apply_private(&app, &state, arg("on")? == "1");

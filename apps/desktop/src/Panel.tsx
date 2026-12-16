@@ -86,6 +86,8 @@ interface ActiveDownload {
   total: number;
   /// `progressing` | `completed` | `interrupted`.
   state: string;
+  /// Đang gián đoạn nhưng WebView2 cho phép tiếp tục (máy chủ hỗ trợ Range).
+  canResume?: boolean;
 }
 
 /// Những gì menu ⋮ cần từ App: dữ liệu trang đang mở + hành động thật.
@@ -229,11 +231,14 @@ export default function Panel({
       const item = e.payload;
       setActive((cur) => {
         const rest = cur.filter((x) => x.id !== item.id);
-        if (item.state !== "progressing") return rest;
+        // Gián đoạn nhưng còn tiếp tục được: giữ lại để hiện nút "Tiếp tục".
+        const keep = item.state === "progressing" || !!item.canResume;
+        if (!keep) return rest;
         return [...rest, item].sort((a, b) => a.id - b.id);
       });
       // Xong thì danh sách hoàn tất nằm trong CSDL (handler của Tauri ghi).
-      if (item.state !== "progressing") void reload();
+      // Lượt gián đoạn còn tiếp tục được thì chưa ghi gì.
+      if (item.state !== "progressing" && !item.canResume) void reload();
     });
     return () => {
       alive = false;
@@ -468,11 +473,13 @@ export default function Panel({
                   <span className="list-main">
                     <span className="list-title">{fileName(d.path || d.url)}</span>
                     <span className="list-sub">
-                      {d.total > 0
-                        ? `${formatBytes(d.received)} / ${formatBytes(d.total)}`
-                        : formatBytes(d.received)}
+                      {d.canResume
+                        ? t("panel.downloadPaused")
+                        : d.total > 0
+                          ? `${formatBytes(d.received)} / ${formatBytes(d.total)}`
+                          : formatBytes(d.received)}
                     </span>
-                    <span className="dl-bar">
+                    <span className={`dl-bar${d.canResume ? " paused" : ""}`}>
                       <span
                         className={`dl-bar-fill${d.total > 0 ? "" : " pending"}`}
                         style={{
@@ -484,6 +491,15 @@ export default function Panel({
                       />
                     </span>
                   </span>
+                  {d.canResume && (
+                    <button
+                      type="button"
+                      className="btn primary"
+                      onClick={() => void cmd("download_resume", { id: String(d.id) })}
+                    >
+                      {t("panel.downloadResume")}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn"

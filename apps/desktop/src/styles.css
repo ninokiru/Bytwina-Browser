@@ -1852,6 +1852,16 @@ html[data-theme="dark"] .tab-fav.app-mark img {
   transition: width 0.2s ease;
 }
 
+/* Gián đoạn còn tiếp tục được: thanh dừng lại, viền mờ cho thấy đang chờ. */
+.dl-bar.paused {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--divider);
+}
+
+.dl-bar.paused .dl-bar-fill {
+  opacity: 0.5;
+}
+
 /* Máy chủ không báo dung lượng: chạy vô định cho thấy vẫn đang tải. */
 .dl-bar-fill.pending {
   width: 40%;

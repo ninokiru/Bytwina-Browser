@@ -1768,6 +1768,17 @@ fn on_download(app: &AppHandle, event: DownloadEvent<'_>, is_private: bool) -> b
             true
         }
         DownloadEvent::Finished { url, path, success } => {
+            // Tauri chốt `Finished` ngay khi WebView2 gián đoạn, kể cả lúc còn
+            // tiếp tục được (`Interrupted` → `Resume`). Khi đó đánh dấu đã báo
+            // và bỏ qua lượt ghi này để CSDL không có một dòng "thất bại" rồi
+            // lại thêm dòng nữa lúc Resume xong. `success == false` mới là gián đoạn.
+            if !success {
+                if let Some(ds) = app.try_state::<crate::downloads::DownloadState>() {
+                    if ds.note_finished(url.as_str()) {
+                        return true;
+                    }
+                }
+            }
             if !is_private {
                 if let Some(db) = app.try_state::<DbState>().and_then(|d| d.0.clone()) {
                     let path_str = path.as_deref().and_then(|p| p.to_str()).unwrap_or("");

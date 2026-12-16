@@ -389,6 +389,9 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
   file_read: () => null,
   file_open_external: () => null,
   downloads_open: () => null,
+download_resume: () => null,
+download_cancel: () => null,
+downloads_active: () => [],
   reopen_tab: () => ({ tabId: 1 }),
   backup_open_folder: () => null,
   note_render: (args) => {

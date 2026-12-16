@@ -25,6 +25,8 @@ pub struct ActiveDownload {
     pub total: i64,
     /// `progressing` | `completed` | `interrupted`.
     pub state: String,
+    /// Đang gián đoạn nhưng WebView2 cho phép tiếp tục (`CanResume`).
+    pub can_resume: bool,
 }
 
 /// Dữ liệu dùng chung giữa luồng UI và lệnh IPC.
@@ -48,6 +50,7 @@ impl DownloadState {
             received: 0,
             total,
             state: "progressing".to_string(),
+            can_resume: false,
         };
         self.active
             .lock()
@@ -64,6 +67,33 @@ impl DownloadState {
                 item.total = total;
             }
         }
+    }
+
+    /// Gián đoạn nhưng còn tiếp tục được: giữ lại trong danh sách để UI hiện
+    /// nút "Tiếp tục"; đánh dấu `interrupted` + `can_resume` rồi phát sự kiện.
+    /// Trả None nếu mục không tồn tại.
+    pub fn pause(&self, id: u32, path: &str) -> Option<ActiveDownload> {
+        let mut map = self.active.lock().unwrap_or_else(|e| e.into_inner());
+        let item = map.get_mut(&id)?;
+        if !path.is_empty() {
+            item.path = path.to_string();
+        }
+        item.state = "interrupted".to_string();
+        item.can_resume = true;
+        Some(item.clone())
+    }
+
+    /// Resume thật sự chạy (StateChanged về IN_PROGRESS): chỉ mục đang chờ
+    /// Resume mới đổi về `progressing`; trả None nếu mục không ở trạng thái đó.
+    pub fn resuming(&self, id: u32) -> Option<ActiveDownload> {
+        let mut map = self.active.lock().unwrap_or_else(|e| e.into_inner());
+        let item = map.get_mut(&id)?;
+        if item.state != "interrupted" || !item.can_resume {
+            return None;
+        }
+        item.state = "progressing".to_string();
+        item.can_resume = false;
+        Some(item.clone())
     }
 
     pub fn get(&self, id: u32) -> Option<ActiveDownload> {
@@ -94,11 +124,40 @@ impl DownloadState {
         item.state = state.to_string();
         Some(item)
     }
+
+    /// Tauri báo `Finished` với success=false. Trả true khi đó là gián đoạn
+    /// còn tiếp tục được và chưa bị báo trước (để bỏ ghi CSDL một lần); trả
+    /// false nếu đã báo trước rồi hoặc là thất bại thật. Với thất bại thật,
+    /// dọn mọi mục mồ của cùng URL để danh sách không treo mãi.
+    pub fn note_finished(&self, url: &str) -> bool {
+        let mut map = self.active.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(item) = map
+            .values_mut()
+            .find(|i| i.url == url && i.state == "interrupted" && i.can_resume)
+        {
+            item.can_resume = false;
+            return true;
+        }
+        let stale: Vec<u32> = map
+            .iter()
+            .filter(|(_, i)| i.url == url)
+            .map(|(id, _)| *id)
+            .collect();
+        for id in stale {
+            map.remove(&id);
+        }
+        false
+    }
 }
 
 /// Huỷ một lượt tải; bọc `webview2::cancel` để chỗ gọi không cần biết nền tảng.
 pub fn cancel(app: &tauri::AppHandle, id: u32) {
     webview2::cancel(app, id);
+}
+
+/// Tiếp tục một lượt tải đang gián đoạn (mất mạng).
+pub fn resume(app: &tauri::AppHandle, id: u32) {
+    webview2::resume(app, id);
 }
 
 #[cfg(test)]
@@ -135,5 +194,46 @@ mod tests {
         assert!(state.get(7).is_none());
         assert!(state.list().is_empty());
         assert!(state.finish(7, "", "interrupted").is_none());
+    }
+
+    #[test]
+    fn pause_marks_resumable_and_resume_restores_progressing() {
+        let state = DownloadState::default();
+        state.start(3, "http://a/big.iso", 1000);
+        state.progress(3, 400, 1000);
+        // Gián đoạn nhưng còn tiếp tục được: mục ở lại, đánh dấu interrupted + can_resume.
+        let paused = state.pause(3, "C:\\Tải xuống\\big.iso").expect("phải có mục");
+        assert_eq!(paused.state, "interrupted");
+        assert!(paused.can_resume);
+        assert_eq!(state.list().len(), 1);
+        // resuming() (lúc StateChanged về IN_PROGRESS) trả mục về progressing.
+        let resumed = state.resuming(3).expect("phải có mục");
+        assert_eq!(resumed.state, "progressing");
+        assert!(!resumed.can_resume);
+        assert_eq!(resumed.received, 400);
+        // Gọi lại lúc đang chạy bình thường: không đổi gì, trả None.
+        assert!(state.resuming(3).is_none());
+        // pause/resume với id không tồn tại: None, không tạo mục mới.
+        assert!(state.pause(99, "").is_none());
+        assert!(state.resuming(99).is_none());
+        assert_eq!(state.list().len(), 1);
+    }
+
+    #[test]
+    fn note_finished_skips_db_once_then_cleans_up_last_failure() {
+        let state = DownloadState::default();
+        state.start(5, "http://a/big.iso", 1000);
+        state.pause(5, "");
+        // Lần Finished đầu của Tauri (gián đoạn còn cứu được): bỏ ghi CSDL, trả true.
+        assert!(state.note_finished("http://a/big.iso"));
+        // Đánh dấu đã báo: không còn can_resume, nên lần Finished thứ hai ghi CSDL.
+        assert!(!state.note_finished("http://a/big.iso"));
+        // Thất bại thật: không trả true và dọn mục mồ của URL đó.
+        state.start(6, "http://a/other.iso", 1000);
+        assert!(!state.note_finished("http://a/other.iso"));
+        assert!(state.list().is_empty());
+        // URL lạ: không đụng gì.
+        assert!(!state.note_finished("http://a/unknown.iso"));
+        assert!(state.list().is_empty());
     }
 }
