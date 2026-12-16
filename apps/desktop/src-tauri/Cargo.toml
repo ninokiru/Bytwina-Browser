@@ -31,7 +31,7 @@ ureq = "3"
 # M11: kho mật khẩu. Argon2id suy khóa từ mật khẩu chủ, AES-256-GCM mã hóa
 # từng mục; base64 chỉ dùng để lưu salt/check dạng chữ trong bảng settings.
 argon2 = "0.5"
-aes-gcm = "0.10"
+aes-gcm = "0.11"
 base64 = "0.22"
 # M13: sao lưu CSDL bằng VACUUM INTO (không cần feature `backup` của rusqlite).
 # Tự xóa bộ nhớ cho khóa chủ đã dẫn xuất và mật khẩu chủ tạm thời.
