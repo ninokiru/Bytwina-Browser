@@ -93,6 +93,8 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
+          # Khớp với rust-toolchain.toml (đang pin 1.100.1).
+          toolchain: 1.100.1
           targets: x86_64-pc-windows-msvc
 
       - uses: Swatinem/rust-cache@v2

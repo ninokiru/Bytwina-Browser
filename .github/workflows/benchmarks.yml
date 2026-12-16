@@ -38,6 +38,9 @@ jobs:
         working-directory: apps/desktop
         run: npm run build
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          # Khớp với rust-toolchain.toml (đang pin 1.100.1).
+          toolchain: 1.100.1
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri -> target

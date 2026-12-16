@@ -118,8 +118,13 @@ jobs:
         working-directory: apps/desktop/src-tauri
     steps:
       - uses: actions/checkout@v7
+      # Phải khớp với apps/desktop/src-tauri/rust-toolchain.toml (đang pin
+      # 1.100.1): khi có file pin, rustup chọn toolchain đó thay cho "stable",
+      # còn action @stable không cài clippy cho nó -> clippy.exe không có.
+      # Truyền toolchain: 1.100.1 để action cài đúng bộ component cho nó.
       - uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: 1.100.1
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:

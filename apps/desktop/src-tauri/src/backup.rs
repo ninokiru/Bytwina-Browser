@@ -100,12 +100,14 @@ pub fn auto(db: &Db, app_data: &Path) -> Result<Option<BackupInfo>, String> {
     }
     let info = create_named(db, app_data, format!("{AUTO_PREFIX}{}.db", stamp()))?;
     // Xóa bản tự động cũ nhất trước; chỉ chạm tệp mang tiền tố tự động.
+    // Xếp theo mốc nhúng trong tên (không theo giờ sửa tệp): bản tự động có thể
+    // được khôi phục/đổi tên cùng lúc nên giờ sửa tệp không phản ánh tuổi thật.
     let mut autos: Vec<BackupInfo> = list(app_data)
         .into_iter()
         .filter(|b| b.name.starts_with(AUTO_PREFIX))
         .collect();
     if autos.len() > AUTO_KEEP {
-        autos.sort_by_key(|b| b.modified_at);
+        autos.sort_by_key(|b| (auto_stamp(&b.name).unwrap_or(0), b.modified_at));
         for old in autos.drain(..autos.len() - AUTO_KEEP) {
             let _ = delete(app_data, &old.name);
         }
@@ -331,10 +333,16 @@ mod tests {
         assert!(first.name.starts_with("bytwina-auto-"), "{}", first.name);
         // Chạy lại ngay sau đó: dưới 24h, không tạo thêm.
         assert!(auto(&db, &d).unwrap().is_none());
-        // Giả mạo các bản cũ (mốc nhúng trong tên là giây unix, giá trị nhỏ = cũ).
+        // Bản thật vừa tạo đang mang mốc "bây giờ"; đổi tên nó thành bản cũ
+        // 2 ngày trước để lượt auto sau thấy đã quá hạn 24h (mốc tuổi nằm trong
+        // tên tệp, nên đổi tên là đủ mà không cần API Win32).
+        let backups = d.join("backups");
+        let old_name = format!("{AUTO_PREFIX}{}.db", stamp() - 2 * 24 * 60 * 60);
+        std::fs::rename(backups.join(&first.name), backups.join(&old_name)).unwrap();
+        // Giả mạo thêm các bản cũ hơn (mốc nhỏ trong tên = cũ hơn).
         for s in 1001..=1006 {
             let name = format!("bytwina-auto-{s}.db");
-            std::fs::write(d.join("backups").join(name), b"x").unwrap();
+            std::fs::write(backups.join(name), b"x").unwrap();
         }
         auto(&db, &d).unwrap().expect("bản cũ quá 24h -> tạo bản mới");
         let autos: Vec<_> = list(&d)
