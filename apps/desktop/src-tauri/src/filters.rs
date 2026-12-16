@@ -352,6 +352,11 @@ impl Blocker {
 
     /// Bản sao con trỏ engine đang dùng, cho bộ lọc thẩm mỹ chạy ở luồng nền:
     /// nó không được giữ khóa `RwLock` khi đang tra hàng nghìn selector.
+    /// Chỉ dùng trong test của `cosmetic::webview2`: cài một engine dựng sẵn.
+    pub fn use_test_engine(&self, engine: Engine) {
+        self.swap(engine);
+    }
+
     pub fn snapshot_engine(&self) -> Option<Arc<Engine>> {
         match self.engine.read() {
             Ok(guard) => guard.clone(),

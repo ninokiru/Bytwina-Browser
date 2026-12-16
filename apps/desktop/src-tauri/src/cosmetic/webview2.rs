@@ -9,16 +9,17 @@
 //! 3. SPA đổi nội dung không điều hướng: CSS nằm trong `<style id>` nên mỗi lần
 //!    áp dụng chỉ là ghi đè textContent, và ta nạp lại sau mọi navigation.
 //!
-//! Scriptlet `##+js(...)` đi cùng lượt đó: engine trả sẵn JS trong `injected_script`,
-//! ta chèn ngay sau CSS (xem `page_script`). Hệ quả: scriptlet chạy SAU khi trang
-//! tải xong, đủ cho các hook dùng về sau (`prevent-fetch`, `json-prune`,
-//! `no-setTimeout-if`, `window.open-defuser`…) nhưng không kịp cho những gì trang
-//! đã đọc trước đó (`set-constant`, `abort-on-property-read`).
+//! Scriptlet `##+js(...)`:
+//! - **document-start** (chính): `NavigationStarting` -> gỡ script cũ -> tra engine
+//!   cho URL -> `AddScriptToExecuteOnDocumentCreated`. Script chạy TRƯỚC script của
+//!   trang nên `set-constant`, `abort-on-property-read`, `parse-json`… kịp cài đặt.
+//!   Luồng UI làm việc này (gỡ/thêm script là lời gọi COM); engine tra cùng thread.
+//! - **dự phòng** ở `NavigationCompleted`: vẫn chèn `injected_script` sau CSS cho
+//!   tab nào lỡ không kịp cài document-start (ví dụ tab mới tạo khi tắt rồi bật lại
+//!   chặn giữa chừng). `wrap` có fingerprint nên chạy lặp chỉ là no-op.
 //!
-//! Vì sao không dùng `AddScriptToExecuteOnDocumentCreated` cho scriptlet: hook đó
-//! sống vĩnh viễn theo webview và không cho đổi nội dung theo từng trang, còn
-//! đăng ký lại mỗi navigation thì phải gỡ đăng ký cũ (bất đồng bộ, dễ chồng script
-//! của trang trước lên trang sau) — chưa kiểm chứng được thì chưa làm. Xem ROADMAP.
+//! Vì sao đăng ký lại mỗi navigation vẫn an toàn: `remove_current_script` gỡ bản
+//! cũ trước; mọi lời gọi đi qua `run_on_main_thread` nên tuần tự.
 
 #![cfg(target_os = "windows")]
 
@@ -29,10 +30,15 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Manager, Webview};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2NavigationCompletedEventArgs,
-    ICoreWebView2NavigationCompletedEventHandler, ICoreWebView2_2,
+    ICoreWebView2NavigationCompletedEventHandler, ICoreWebView2NavigationStartingEventArgs,
+    ICoreWebView2NavigationStartingEventHandler, ICoreWebView2_2,
 };
-use webview2_com::{EventClosure, ExecuteScriptCompletedHandler, NavigationCompletedEventHandler};
-use windows::core::{Interface, BOOL, HSTRING};
+use webview2_com::{
+    take_pwstr, AddScriptToExecuteOnDocumentCreatedCompletedHandler, EventClosure,
+    ExecuteScriptCompletedHandler, NavigationCompletedEventHandler,
+    NavigationStartingEventHandler,
+};
+use windows::core::{Interface, BOOL, HSTRING, PWSTR};
 
 use crate::filters::BlockerHandle;
 
@@ -121,12 +127,112 @@ window.__bytwina_observer__.observe(document.documentElement || document.body, {
     )
 }
 
+/// Đăng ký document-start của từng webview: (id WebView2 trả về, token sự kiện).
+/// WebView2 nhớ script theo webview nên mỗi tab chỉ giữ MỘT script document-start;
+/// trước mỗi tài liệu mới ta thay bằng script của URL đó (gỡ bản cũ, thêm bản mới).
+/// Script tự no-op nếu đã chạy (`__bytwina_scripts_ds__`) nên nhiều lần đăng ký
+/// cho cùng một tài liệu cũng chỉ chạy một lần.
+struct StartRegistration {
+    /// id của script document-start hiện hành (gỡ bằng `RemoveScriptToExecuteOnDocumentCreated`).
+    script_id: String,
+    /// Sự kiện NavigationStarting để gỡ khi detach
+    handler: ICoreWebView2NavigationStartingEventHandler,
+    token: i64,
+}
+
 thread_local! {
     static REGISTRATIONS: RefCell<
         HashMap<String, (ICoreWebView2NavigationCompletedEventHandler, i64)>,
     > = RefCell::new(HashMap::new());
+    static START_SCRIPTS: RefCell<HashMap<String, StartRegistration>> = RefCell::new(HashMap::new());
 }
 
+/// `Uri(LPWSTR*)` của NavigationStarting, cấp phát bằng CoTaskMem.
+fn read_uri(args: &ICoreWebView2NavigationStartingEventArgs) -> String {
+    let mut raw = PWSTR::null();
+    if unsafe { args.Uri(&mut raw) }.is_err() {
+        return String::new();
+    }
+    take_pwstr(raw)
+}
+
+/// Script document-start cho một URL: lời gọi `+js(...)` khớp URL (định nghĩa hàm
+/// có sẵn nhờ `scriptlets::resources` gắn vào engine). Gọi trên luồng UI.
+/// Chỉ tra phần scriptlet: `hide_selectors`/class-id không dùng ở đây.
+pub fn document_start_for_url(blocker: &BlockerHandle, url: &str) -> Option<String> {
+    if !blocker.0.enabled() || blocker.0.is_url_site_disabled(url) {
+        return None;
+    }
+    let engine = blocker.0.snapshot_engine()?;
+    let script = engine.url_cosmetic_resources(url).injected_script;
+    if script.is_empty() {
+        return None;
+    }
+    Some(crate::cosmetic::scriptlets::wrap(&script))
+}
+
+/// Gỡ script document-start hiện hành của webview (không gỡ sự kiện NavigationStarting).
+fn remove_current_script(core: &ICoreWebView2, label: &str) {
+    let old_id = START_SCRIPTS.with(|r| {
+        r.borrow_mut()
+            .get_mut(label)
+            .map(|reg| std::mem::take(&mut reg.script_id))
+    });
+    if let Some(old_id) = old_id.filter(|id| !id.is_empty()) {
+        let _ = unsafe { core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(old_id)) };
+    }
+}
+
+/// Cài script document-start cho tài liệu sắp tải (từ URL của NavigationStarting).
+/// Chạy trên luồng UI, tuần tự: gỡ bản cũ -> tra engine -> thêm bản mới. Hàm
+/// `run_on_main_thread` xếp hàng theo thứ tự nên hai lần điều hướng liền nhau không
+/// bao giờ chồng script.
+fn install_document_start(app: &AppHandle, label: &str, handle: &BlockerHandle, url: &str) {
+    let app = app.clone();
+    let label = label.to_string();
+    let handle = handle.clone();
+    let url = url.to_string();
+    // Engine có thể mất vài ms: tra trên luồng nền. `run_on_main_thread` luôn
+    // chạy tuần tự nên thứ tự cài (gỡ bản cũ rồi thêm bản mới) được giữ nguyên.
+    let _ = tauri::async_runtime::spawn_blocking(move || {
+        let script = document_start_for_url(&handle, &url);
+        let _ = app.run_on_main_thread(move || {
+            let Some(webview) = app.get_webview(&label) else {
+                return;
+            };
+            let label_c = label.clone();
+            let _ = webview.with_webview(move |pv| {
+                let Ok(core) = (unsafe { pv.controller().CoreWebView2() }) else {
+                    return;
+                };
+                remove_current_script(&core, &label_c);
+                let Some(script) = script else {
+                    return;
+                };
+                let label_cb = label_c.clone();
+                let completed = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(
+                    Box::new(move |status: windows::core::Result<()>, id: String| {
+                        if let Err(e) = status {
+                        log::debug!("đăng ký scriptlet document-start thất bại: {e}");
+                    } else {
+                        START_SCRIPTS.with(|r| {
+                            if let Some(reg) = r.borrow_mut().get_mut(&label_cb) {
+                                reg.script_id = id;
+                            }
+                        });
+                    }
+                    Ok(())
+                    }),
+                );
+                if let Err(e) = unsafe {
+                    core.AddScriptToExecuteOnDocumentCreated(&HSTRING::from(script), &completed)
+                } {
+                    log::error!("[{label_c}] không đăng ký được scriptlet document-start: {e}");
+                }
+            });
+        });
+    });
+}
 /// Nhãn các webview đang gắn bộ lọc. Chỉ có chuỗi nên chia sẻ được giữa các luồng;
 /// REGISTRATIONS giữ giao diện COM nên phải nằm lại thread-local của luồng UI.
 static ATTACHED: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -194,6 +300,48 @@ pub fn attach(webview: &Webview<tauri::Wry>, app: AppHandle, handle: BlockerHand
             }
             Err(e) => log::error!("[{label}] đăng ký NavigationCompleted thất bại: {e}"),
         }
+
+        // Scriptlet document-start: gắn theo từng lần điều hướng, trước khi tài liệu
+        // mới bắt đầu chạy script. NavigationStarting là sự kiện của ICoreWebView2.
+        let start_label = label.clone();
+        let start_app = app.clone();
+        let start_handle = handle.clone();
+        let start_closure: EventClosure<
+            Option<ICoreWebView2>,
+            Option<ICoreWebView2NavigationStartingEventArgs>,
+        > = Box::new(move |_sender, args| {
+            if let Some(args) = args.as_ref() {
+                let url = read_uri(args);
+                if !url.is_empty() {
+                    install_document_start(&start_app, &start_label, &start_handle, &url);
+                }
+            }
+            Ok(())
+        });
+        let start_handler = NavigationStartingEventHandler::create(start_closure);
+        let mut start_token: i64 = 0;
+        // Gỡ bản NavigationStarting cũ nếu attach lặp (tab ngủ rồi mở lại).
+        if let Some(old) = START_SCRIPTS.with(|r| r.borrow_mut().remove(&label)) {
+            if !old.script_id.is_empty() {
+                let _ =
+                    unsafe { core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(old.script_id)) };
+            }
+            let _ = unsafe { core.remove_NavigationStarting(old.token) };
+        }
+        if let Err(e) = unsafe { core.add_NavigationStarting(&start_handler, &mut start_token) } {
+            log::error!("[{label}] đăng ký NavigationStarting thất bại: {e}");
+        } else {
+            START_SCRIPTS.with(|r| {
+                r.borrow_mut().insert(
+                    label.clone(),
+                    StartRegistration {
+                        script_id: String::new(),
+                        handler: start_handler,
+                        token: start_token,
+                    },
+                );
+            });
+        }
     });
 }
 
@@ -201,12 +349,22 @@ pub fn detach(webview: &Webview<tauri::Wry>) {
     let label = webview.label().to_string();
     forget_attached(&label);
     let _ = webview.with_webview(move |pv| {
-        let Some((_, token)) = REGISTRATIONS.with(|r| r.borrow_mut().remove(&label)) else {
+        let Ok(core) = (unsafe { pv.controller().CoreWebView2() }) else {
             return;
         };
-        if let Ok(core2) =
-            unsafe { pv.controller().CoreWebView2() }.and_then(|c| c.cast::<ICoreWebView2_2>())
-        {
+        if let Some(start) = START_SCRIPTS.with(|r| r.borrow_mut().remove(&label)) {
+            let _ = unsafe { core.remove_NavigationStarting(start.token) };
+            if !start.script_id.is_empty() {
+                let _ = unsafe {
+                    core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(start.script_id))
+                };
+            }
+            let _ = start.handler;
+        }
+        if let (Some((_, token)), Ok(core2)) = (
+            REGISTRATIONS.with(|r| r.borrow_mut().remove(&label)),
+            core.cast::<ICoreWebView2_2>(),
+        ) {
             let _ = unsafe { core2.remove_NavigationCompleted(token) };
         }
     });
@@ -390,6 +548,51 @@ mod tests {
                 "script đọc trang không được chứa {forbidden}"
             );
         }
+    }
+
+    #[test]
+    fn document_start_returns_none_when_blocker_is_off() {
+        let dir = std::env::temp_dir().join(format!("bytwina-ds-off-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let blocker = crate::filters::Blocker::new(dir);
+        blocker.set_enabled(false);
+        let handle = crate::filters::BlockerHandle(std::sync::Arc::new(blocker));
+        assert!(document_start_for_url(&handle, "https://news.example/a").is_none());
+    }
+
+    #[test]
+    fn document_start_returns_none_without_engine() {
+        let dir = std::env::temp_dir().join(format!("bytwina-ds-empty-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let blocker = crate::filters::Blocker::new(dir);
+        let handle = crate::filters::BlockerHandle(std::sync::Arc::new(blocker));
+        assert!(document_start_for_url(&handle, "https://news.example/a").is_none());
+    }
+
+    #[test]
+    fn document_start_wraps_engine_scriptlet_for_matching_url() {
+        let dir = std::env::temp_dir().join(format!("bytwina-ds-hit-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let blocker = crate::filters::Blocker::new(dir);
+        let mut set = adblock::FilterSet::new(false);
+        set.add_filter_list(
+            "news.example##+js(set-constant, adBlock, false)\n".to_string(),
+            adblock::lists::ParseOptions::default(),
+        );
+        let engine = adblock::Engine::new_with_filter_set(set);
+        blocker.use_test_engine(engine);
+        let handle = crate::filters::BlockerHandle(std::sync::Arc::new(blocker));
+        let script = document_start_for_url(&handle, "https://news.example/page")
+            .expect("scriptlet cho URL khớp");
+        assert!(script.contains("__bytwina_scriptlets__"), "{script}");
+        assert!(
+            script.contains("bytwina_set_constant"),
+            "phải có lời gọi scriptlet: {script}"
+        );
+        assert!(
+            document_start_for_url(&handle, "https://other.invalid/").is_none(),
+            "URL không khớp thì không có scriptlet"
+        );
     }
 
     #[test]
