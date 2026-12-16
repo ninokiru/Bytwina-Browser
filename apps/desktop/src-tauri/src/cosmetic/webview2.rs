@@ -196,7 +196,8 @@ fn install_document_start(app: &AppHandle, label: &str, handle: &BlockerHandle, 
     // chạy tuần tự nên thứ tự cài (gỡ bản cũ rồi thêm bản mới) được giữ nguyên.
     let _ = tauri::async_runtime::spawn_blocking(move || {
         let script = document_start_for_url(&handle, &url);
-        let _ = app.run_on_main_thread(move || {
+        let app_ui = app.clone();
+        let _ = app_ui.run_on_main_thread(move || {
             let Some(webview) = app.get_webview(&label) else {
                 return;
             };
@@ -213,15 +214,15 @@ fn install_document_start(app: &AppHandle, label: &str, handle: &BlockerHandle, 
                 let completed = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(
                     Box::new(move |status: windows::core::Result<()>, id: String| {
                         if let Err(e) = status {
-                        log::debug!("đăng ký scriptlet document-start thất bại: {e}");
-                    } else {
-                        START_SCRIPTS.with(|r| {
-                            if let Some(reg) = r.borrow_mut().get_mut(&label_cb) {
-                                reg.script_id = id;
-                            }
-                        });
-                    }
-                    Ok(())
+                            log::debug!("đăng ký scriptlet document-start thất bại: {e}");
+                        } else {
+                            START_SCRIPTS.with(|r| {
+                                if let Some(reg) = r.borrow_mut().get_mut(&label_cb) {
+                                    reg.script_id = id;
+                                }
+                            });
+                        }
+                        Ok(())
                     }),
                 );
                 if let Err(e) = unsafe {
@@ -259,6 +260,10 @@ pub fn attach(webview: &Webview<tauri::Wry>, app: AppHandle, handle: BlockerHand
     let label = webview.label().to_string();
     let _ = webview.with_webview(move |pv| {
         let label_cloned = label.clone();
+        // Closure NavigationStarting cần bản clone riêng vì app/handle bị move
+        // vào closure NavigationCompleted bên dưới.
+        let start_app = app.clone();
+        let start_handle = handle.clone();
         let Ok(core) = (unsafe { pv.controller().CoreWebView2() }) else {
             log::error!("[{label}] không lấy được ICoreWebView2 cho lọc thẩm mỹ");
             return;
@@ -304,8 +309,6 @@ pub fn attach(webview: &Webview<tauri::Wry>, app: AppHandle, handle: BlockerHand
         // Scriptlet document-start: gắn theo từng lần điều hướng, trước khi tài liệu
         // mới bắt đầu chạy script. NavigationStarting là sự kiện của ICoreWebView2.
         let start_label = label.clone();
-        let start_app = app.clone();
-        let start_handle = handle.clone();
         let start_closure: EventClosure<
             Option<ICoreWebView2>,
             Option<ICoreWebView2NavigationStartingEventArgs>,
