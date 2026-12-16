@@ -194,7 +194,7 @@ fn install_document_start(app: &AppHandle, label: &str, handle: &BlockerHandle, 
     let url = url.to_string();
     // Engine có thể mất vài ms: tra trên luồng nền. `run_on_main_thread` luôn
     // chạy tuần tự nên thứ tự cài (gỡ bản cũ rồi thêm bản mới) được giữ nguyên.
-    let _ = tauri::async_runtime::spawn_blocking(move || {
+    tauri::async_runtime::spawn_blocking(move || {
         let script = document_start_for_url(&handle, &url);
         let app_ui = app.clone();
         let _ = app_ui.run_on_main_thread(move || {
