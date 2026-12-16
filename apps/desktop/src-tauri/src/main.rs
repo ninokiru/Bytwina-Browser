@@ -200,6 +200,25 @@ fn main() {
                 .and_then(|db| db.get_setting(navigation::HTTP_SETTING_KEY).ok().flatten())
                 .unwrap_or_default();
             app.manage(navigation::HttpGuard::from_saved(&saved_http));
+            // Sao lưu tự động: mỗi lần khởi động, nếu bản tự động mới nhất đã cũ
+            // hơn một ngày (và công tắc "backupAuto" chưa bị tắt) thì tạo bản mới
+            // ở luồng nền — VACUUM đọc toàn bộ CSDL nên không được chạy chắn UI.
+            if let Some(db) = app.state::<DbState>().0.clone() {
+                let auto_on = db
+                    .get_setting("backupAuto")
+                    .ok()
+                    .flatten()
+                    .map(|v| v != "0")
+                    .unwrap_or(true);
+                if auto_on {
+                    let dir = app.path().app_data_dir().unwrap_or_default();
+                    tauri::async_runtime::spawn_blocking(move || {
+                        if let Err(e) = crate::backup::auto(&db, &dir) {
+                            diagnostics::log("error", &format!("sao lưu tự động lỗi: {e}"));
+                        }
+                    });
+                }
+            }
             // Tải xuống: cấp id và giữ bản sao số byte để thanh tiến độ đọc được
             // từ lệnh IPC (đối tượng COM chỉ sống trên luồng UI).
             app.manage(downloads::DownloadState::default());

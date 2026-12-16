@@ -44,9 +44,13 @@ fn stamp() -> i64 {
 /// `VACUUM main INTO` cần tệp đích CHƯA tồn tại (hoặc rỗng) theo tài liệu SQLite,
 /// nên nếu trùng tên thì xóa trước. Trả về số byte của tệp vừa ghi.
 pub fn create(db: &Db, app_data: &Path) -> Result<BackupInfo, String> {
+    create_named(db, app_data, format!("bytwina-{}.db", stamp()))
+}
+
+fn create_named(db: &Db, app_data: &Path, name: String) -> Result<BackupInfo, String> {
     let to = dir(app_data);
     std::fs::create_dir_all(&to).map_err(|e| e.to_string())?;
-    let path = to.join(format!("bytwina-{}.db", stamp()));
+    let path = to.join(&name);
     if path.exists() {
         std::fs::remove_file(&path).map_err(|e| e.to_string())?;
     }
@@ -58,6 +62,46 @@ pub fn create(db: &Db, app_data: &Path) -> Result<BackupInfo, String> {
         bytes,
         modified_at: stamp(),
     })
+}
+
+/// Chu kỳ tự động sao lưu: 24 giờ. Giữ tối đa 5 bản tự động.
+const AUTO_INTERVAL_SECS: i64 = 24 * 60 * 60;
+const AUTO_KEEP: usize = 5;
+const AUTO_PREFIX: &str = "bytwina-auto-";
+
+/// Tuổi (giây) của bản tự động mới nhất; None khi chưa có bản tự động nào.
+fn latest_auto_age_secs(app_data: &Path) -> Option<i64> {
+    let newest = list(app_data)
+        .into_iter()
+        .filter(|b| b.name.starts_with(AUTO_PREFIX))
+        .map(|b| b.modified_at)
+        .max()?;
+    Some(stamp() - newest)
+}
+
+/// Sao lưu tự động theo định kỳ, gọi mỗi lần khởi động sau khi mở CSDL:
+/// bản tự động mới nhất còn dưới một ngày thì không làm gì, ngược lại tạo bản
+/// mới và xóa các bản tự động cũ vượt hạn mức. Lỗi trả về nhưng không phá
+/// ứng dụng — mất một lượt sao lưu vẫn tốt hơn chết vì lỗi lưu trữ.
+pub fn auto(db: &Db, app_data: &Path) -> Result<Option<BackupInfo>, String> {
+    if let Some(age) = latest_auto_age_secs(app_data) {
+        if age < AUTO_INTERVAL_SECS {
+            return Ok(None);
+        }
+    }
+    let info = create_named(db, app_data, format!("{AUTO_PREFIX}{}.db", stamp()))?;
+    // Xóa bản tự động cũ nhất trước; chỉ chạm tệp mang tiền tố tự động.
+    let mut autos: Vec<BackupInfo> = list(app_data)
+        .into_iter()
+        .filter(|b| b.name.starts_with(AUTO_PREFIX))
+        .collect();
+    if autos.len() > AUTO_KEEP {
+        autos.sort_by_key(|b| b.modified_at);
+        for old in autos.drain(..autos.len() - AUTO_KEEP) {
+            let _ = delete(app_data, &old.name);
+        }
+    }
+    Ok(Some(info))
 }
 
 pub fn list(app_data: &Path) -> Vec<BackupInfo> {
@@ -267,5 +311,80 @@ mod tests {
         assert_eq!(apply_pending(&d), None);
         // Marker đã bị lấy đi, lần khởi động sau không thử lại vô ích.
         assert!(!d.join(PENDING_FILE).exists());
+    }
+
+    #[test]
+    fn auto_backup_creates_and_prunes() {
+        let d = temp_dir("auto");
+        let db = db_in(&d);
+        // Chưa có bản tự động nào: chạy ngay.
+        let first = auto(&db, &d).unwrap().expect("lượt đầu phải tạo bản");
+        assert!(first.name.starts_with("bytwina-auto-"), "{}", first.name);
+        // Chạy lại ngay sau đó: dưới 24h, không tạo thêm.
+        assert!(auto(&db, &d).unwrap().is_none());
+        // Giả mạo các bản cũ quá hạn mức qua thời gian sửa tệp.
+        for age in 1..=6 {
+            let p = d
+                .join("backups")
+                .join(format!("bytwina-auto-{}.db", 1000 + age));
+            std::fs::write(&p, b"x").unwrap();
+            let old = std::time::SystemTime::now()
+                - std::time::Duration::from_secs(24 * 60 * 60 * age as u64);
+            filetime_set(&p, old);
+        }
+        // Lùi mốc bản thật đầu tiên xuống 2 ngày để nó không chặn lượt auto sau.
+        let old_two_days =
+            std::time::SystemTime::now() - std::time::Duration::from_secs(48 * 60 * 60);
+        filetime_set(&d.join("backups").join(first.name), old_two_days);
+        auto(&db, &d).unwrap().expect("bản cũ quá 24h -> tạo bản mới");
+        let autos: Vec<_> = list(&d)
+            .into_iter()
+            .filter(|b| b.name.starts_with("bytwina-auto-"))
+            .collect();
+        assert_eq!(autos.len(), AUTO_KEEP, "giữ đúng hạn mức: {autos:?}");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// Đặt thời gian sửa tệp (Windows: SetFileTime; nền khác: không làm gì).
+    fn filetime_set(p: &Path, t: std::time::SystemTime) {
+        #[cfg(windows)]
+        {
+            use windows::core::PCWSTR;
+            use windows::Win32::Storage::FileSystem::*;
+            let secs = t
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs() as i64)
+                .unwrap_or(0);
+            // FILETIME: 100ns kể từ 1601-01-01 (lệch 11.644.473.600 giây).
+            let ft100 = (secs + 11_644_473_600) * 10_000_000;
+            let ft = windows::Win32::Foundation::FILETIME {
+                dwLowDateTime: (ft100 & 0xFFFF_FFFF) as u32,
+                dwHighDateTime: ((ft100 >> 32) & 0xFFFF_FFFF) as u32,
+            };
+            let wide: Vec<u16> = p
+                .as_os_str()
+                .to_string_lossy()
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .collect();
+            unsafe {
+                let h = CreateFileW(
+                    PCWSTR(wide.as_ptr()),
+                    FILE_WRITE_ATTRIBUTES.0,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE,
+                    None,
+                    OPEN_EXISTING,
+                    FILE_ATTRIBUTE_NORMAL,
+                    None,
+                )
+                .unwrap();
+                let _ = SetFileTime(h, None, None, Some(&ft));
+                let _ = windows::Win32::Foundation::CloseHandle(h);
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = (p, t);
+        }
     }
 }

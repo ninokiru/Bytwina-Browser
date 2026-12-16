@@ -11,7 +11,7 @@ có crates.io/npm, nên CI là nơi kiểm tra duy nhất.
 - [ ] Chạy checklist Windows trong [TESTING.md](TESTING.md) trên máy thật, ghi lại kết quả.
 
 ## Dữ liệu
-- [ ] Tự sao lưu CSDL định kỳ (hiện chỉ sao lưu/khôi phục thủ công trong Cài đặt).
+- [x] Tự sao lưu CSDL định kỳ (khởi động cũ hơn 24h → tạo bản mới, giữ 5 bản tự động; công tắc trong Cài đặt).
 - [ ] Chọn profile mặc định khi tạo workspace mới.
 
 ## Tải xuống
@@ -20,7 +20,8 @@ có crates.io/npm, nên CI là nơi kiểm tra duy nhất.
   chưa thiết kế UI.
 
 ## Chặn quảng cáo
-- [ ] Luật ẩn phần tử chung (`.advert` không kèm tên miền) chưa khớp; luật theo tên miền đã chạy.
+- [x] Luật ẩn phần tử chung đã chạy, giới hạn theo danh sách domain rủi ro cao (`is_high_risk`);
+  mở rộng cho diện rộng cần đo trước để tránh ẩn nhầm.
 - [ ] Scriptlet (`##+js(...)`): đã có bộ viết tay 8 scriptlet phổ biến (`cosmetic/scriptlets/`),
   nhưng chèn ở `NavigationCompleted` nên chỉ chặn được hành vi xảy ra SAU khi trang tải xong;
   document-start (đăng ký/gỡ `AddScriptToExecuteOnDocumentCreated` mỗi navigation) chưa làm.

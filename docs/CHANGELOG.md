@@ -5,6 +5,11 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 ## Chưa phát hành
 
 ### Thêm
+- **Tự sao lưu CSDL mỗi ngày**: mỗi lần khởi động, nếu bản tự động mới nhất đã cũ hơn
+  một ngày thì tạo một bản mới (`bytwina-auto-<mốc>.db`) ở luồng nền (VACUUM không chắn UI)
+  và giữ tối đa 5 bản tự động gần nhất — bản bạn tạo tay không bao giờ bị xoá thay.
+  Công tắc "Tự sao lưu mỗi ngày" trong Cài đặt → Sao lưu (mặc định bật, setting `backupAuto`).
+  CHƯA compile, CHƯA chạy test — CI là nơi kiểm tra đầu tiên.
 - **Bảng Tiện ích (Ctrl+Shift+U)**: năm công cụ chạy ngay trong webview, không gửi nội
   dung lên mạng — Base64 (UTF-8), mã hoá/giải mã URL, làm đẹp/thu gọn JSON, tạo mật khẩu
   ngẫu nhiên có ước lượng độ mạnh, băm SHA-256 và tạo UUID v4. Có nút sao chép, báo lỗi

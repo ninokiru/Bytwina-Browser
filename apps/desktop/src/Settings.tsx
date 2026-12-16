@@ -137,6 +137,7 @@ export default function Settings({
   const [abUpdated, setAbUpdated] = useState(0);
   // HTTPS-only: ép http:// thành https:// trước khi điều hướng.
   const [httpsOnly, setHttpsOnly] = useState(false);
+  const [backupAuto, setBackupAuto] = useState(true);
   // Master–detail như Cốc Cốc/Chrome: mục lục chọn MỘT trang để hiện, không cuộn cả loạt.
   const [page, setPage] = useState<string>(initialPage ?? SECTIONS[0].id);
   const [query, setQuery] = useState("");
@@ -280,6 +281,7 @@ export default function Settings({
       if (r) setRadius(r);
     });
     void get("httpsOnly").then((v) => setHttpsOnly(v === "1")).catch(() => undefined);
+    void get("backupAuto").then((v) => setBackupAuto(v !== "0")).catch(() => undefined);
     void get("reduceMotion").then((m) => setReduceMotion(m === "1"));
     void loadAdblock();
     void loadAdblockUpdated();
@@ -973,6 +975,18 @@ const copyDiagnostics = () => {
 
           <Section id="settings-backup" title={t("settings.backup")} lede={t("settings.backupLede")}>
             <p className="hint">{t("settings.backupHint")}</p>
+            <label className="settings-row">
+              {t("settings.backupAuto")}
+              <input
+                type="checkbox"
+                checked={backupAuto}
+                onChange={(e) => {
+                  setBackupAuto(e.target.checked);
+                  save("backupAuto", e.target.checked ? "1" : "0");
+                }}
+              />
+            </label>
+            <p className="hint">{t("settings.backupAutoHint")}</p>
             <div className="settings-row-actions">
               <button type="button" className="btn" disabled={backupBusy} onClick={createBackup}>
                 {backupBusy ? t("settings.backupDoing") : t("settings.backupCreate")}
