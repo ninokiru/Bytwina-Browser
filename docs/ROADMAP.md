@@ -16,16 +16,15 @@ có crates.io/npm, nên CI là nơi kiểm tra duy nhất.
 
 ## Tải xuống
 - [ ] Kiểm tra toàn vẹn tệp tải về (checksum) — cần biết trước giá trị kỳ vọng.
-- [ ] Tiếp tục tải sau khi mất mạng: `ICoreWebView2DownloadOperation::CanResume`/`Resume` đã có,
-  chưa thiết kế UI.
+- [x] Tiếp tục tải sau khi mất mạng: `CanResume`/`Resume` của WebView2, nút "Tiếp tục" trong bảng tải xuống
+  (chưa chạy thử trên máy thật).
 
 ## Chặn quảng cáo
 - [x] Luật ẩn phần tử chung đã chạy, giới hạn theo danh sách domain rủi ro cao (`is_high_risk`);
   mở rộng cho diện rộng cần đo trước để tránh ẩn nhầm.
-- [ ] Scriptlet (`##+js(...)`): đã có bộ viết tay 8 scriptlet phổ biến (`cosmetic/scriptlets/`),
-  nhưng chèn ở `NavigationCompleted` nên chỉ chặn được hành vi xảy ra SAU khi trang tải xong;
-  document-start (đăng ký/gỡ `AddScriptToExecuteOnDocumentCreated` mỗi navigation) chưa làm.
-  Bộ đếm theo từng tab đã có.
+- [x] Scriptlet (`##+js(...)`): bộ viết tay 8 scriptlet phổ biến (`cosmetic/scriptlets/`), chèn ở
+  document-start qua `NavigationStarting` + `AddScriptToExecuteOnDocumentCreated` (chưa chạy thử
+  trên máy thật); lần chèn sau `NavigationCompleted` giữ làm dự phòng. Bộ đếm theo từng tab đã có.
 
 ## Trình duyệt
 - [ ] Reader mode (cần chèn script/CSS vào trang; chưa chọn cách làm).

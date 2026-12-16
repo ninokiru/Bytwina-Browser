@@ -5,6 +5,14 @@ Mỗi phiên bản liệt kê thay đổi **so với bản trước**. Nhóm: Th
 ## Chưa phát hành
 
 ### Thêm
+- **Tiếp tục tải xuống sau khi mất mạng**: khi WebView2 báo lượt tải bị gián đoạn và còn
+  tiếp tục được, mục tải nằm trong danh sách với nhãn "Gián đoạn — có thể tiếp tục" và nút
+  **Tiếp tục**; bấm là gọi `Resume` của WebView2, xong thì ghi CSDL như bình thường (không có
+  dòng "thất bại" thừa). Chưa chạy thử trên máy thật.
+- **Scriptlet chạy từ đầu tài liệu**: `##+js(...)` giờ được gắn qua `NavigationStarting` +
+  `AddScriptToExecuteOnDocumentCreated` theo URL sắp tải, nên `set-constant`,
+  `abort-on-property-read`… kịp cài trước script của trang; lần chèn sau `NavigationCompleted`
+  vẫn giữ làm dự phòng. Chưa chạy thử trên máy thật.
 - **Tự sao lưu CSDL mỗi ngày**: mỗi lần khởi động, nếu bản tự động mới nhất đã cũ hơn
   một ngày thì tạo một bản mới (`bytwina-auto-<mốc>.db`) ở luồng nền (VACUUM không chắn UI)
   và giữ tối đa 5 bản tự động gần nhất — bản bạn tạo tay không bao giờ bị xoá thay.
