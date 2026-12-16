@@ -175,7 +175,8 @@ fn on_state(app: &AppHandle, id: u32, op: &ICoreWebView2DownloadOperation) {
         // Mất mạng: WebView2 vẫn giữ tệp dở và cho phép `Resume` nếu máy chủ hỗ
         // trợ Range. Khi đó giữ đối tượng COM lại và để UI chọn "Tiếp tục".
         // BOOL của Win32 là i32: khởi tạo 0 = false, đọc raw != 0.
-        let mut can: windows::Win32::Foundation::BOOL = windows::Win32::Foundation::BOOL(0);
+        // BOOL của windows-result là newtype: `BOOL(0)` = false, `as_bool()` đọc.
+        let mut can = windows::core::BOOL(0);
         let can_resume = unsafe { op.CanResume(&mut can) }.is_ok() && can.as_bool();
         if can_resume {
             // Nếu Tauri đã báo Finished cho lượt gián đoạn này trước khi ta tới
