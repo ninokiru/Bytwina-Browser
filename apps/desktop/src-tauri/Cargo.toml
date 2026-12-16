@@ -32,7 +32,7 @@ ureq = "3"
 # từng mục; base64 chỉ dùng để lưu salt/check dạng chữ trong bảng settings.
 argon2 = "0.5"
 aes-gcm = "0.10"
-base64 = "0.22"
+base64 = "0.23"
 # M13: sao lưu CSDL bằng VACUUM INTO (không cần feature `backup` của rusqlite).
 # Tự xóa bộ nhớ cho khóa chủ đã dẫn xuất và mật khẩu chủ tạm thời.
 zeroize = "1"
