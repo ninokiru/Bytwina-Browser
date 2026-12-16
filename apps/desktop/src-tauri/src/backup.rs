@@ -69,12 +69,21 @@ const AUTO_INTERVAL_SECS: i64 = 24 * 60 * 60;
 const AUTO_KEEP: usize = 5;
 const AUTO_PREFIX: &str = "bytwina-auto-";
 
-/// Tuổi (giây) của bản tự động mới nhất; None khi chưa có bản tự động nào.
+/// Mốc unix giây nhúng trong tên bản tự động `bytwina-auto-<mốc>.db`.
+fn auto_stamp(name: &str) -> Option<i64> {
+    name.strip_prefix(AUTO_PREFIX)?
+        .strip_suffix(".db")?
+        .parse()
+        .ok()
+}
+
+/// Tuổi (giây) của bản tự động mới nhất, tính theo mốc trong tên tệp (test
+/// được mà không cần chỉnh thời gian sửa tệp); None khi chưa có bản nào.
 fn latest_auto_age_secs(app_data: &Path) -> Option<i64> {
     let newest = list(app_data)
         .into_iter()
         .filter(|b| b.name.starts_with(AUTO_PREFIX))
-        .map(|b| b.modified_at)
+        .filter_map(|b| auto_stamp(&b.name))
         .max()?;
     Some(stamp() - newest)
 }
@@ -322,69 +331,24 @@ mod tests {
         assert!(first.name.starts_with("bytwina-auto-"), "{}", first.name);
         // Chạy lại ngay sau đó: dưới 24h, không tạo thêm.
         assert!(auto(&db, &d).unwrap().is_none());
-        // Giả mạo các bản cũ quá hạn mức qua thời gian sửa tệp.
-        for age in 1..=6 {
-            let p = d
-                .join("backups")
-                .join(format!("bytwina-auto-{}.db", 1000 + age));
-            std::fs::write(&p, b"x").unwrap();
-            let old = std::time::SystemTime::now()
-                - std::time::Duration::from_secs(24 * 60 * 60 * age as u64);
-            filetime_set(&p, old);
+        // Giả mạo các bản cũ (mốc nhúng trong tên là giây unix, giá trị nhỏ = cũ).
+        for s in 1001..=1006 {
+            let name = format!("bytwina-auto-{s}.db");
+            std::fs::write(d.join("backups").join(name), b"x").unwrap();
         }
-        // Lùi mốc bản thật đầu tiên xuống 2 ngày để nó không chặn lượt auto sau.
-        let old_two_days =
-            std::time::SystemTime::now() - std::time::Duration::from_secs(48 * 60 * 60);
-        filetime_set(&d.join("backups").join(first.name), old_two_days);
         auto(&db, &d).unwrap().expect("bản cũ quá 24h -> tạo bản mới");
         let autos: Vec<_> = list(&d)
             .into_iter()
             .filter(|b| b.name.starts_with("bytwina-auto-"))
             .collect();
         assert_eq!(autos.len(), AUTO_KEEP, "giữ đúng hạn mức: {autos:?}");
+        // Bản vừa tạo có mốc gần bây giờ; các bản giả mạo cũ bị xóa trước.
+        let max_stamp = autos
+            .iter()
+            .filter_map(|b| auto_stamp(&b.name))
+            .max()
+            .unwrap();
+        assert!(stamp() - max_stamp < 60);
         std::fs::remove_dir_all(&d).ok();
-    }
-
-    /// Đặt thời gian sửa tệp (Windows: SetFileTime; nền khác: không làm gì).
-    fn filetime_set(p: &Path, t: std::time::SystemTime) {
-        #[cfg(windows)]
-        {
-            use windows::core::PCWSTR;
-            use windows::Win32::Storage::FileSystem::*;
-            let secs = t
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs() as i64)
-                .unwrap_or(0);
-            // FILETIME: 100ns kể từ 1601-01-01 (lệch 11.644.473.600 giây).
-            let ft100 = (secs + 11_644_473_600) * 10_000_000;
-            let ft = windows::Win32::Foundation::FILETIME {
-                dwLowDateTime: (ft100 & 0xFFFF_FFFF) as u32,
-                dwHighDateTime: ((ft100 >> 32) & 0xFFFF_FFFF) as u32,
-            };
-            let wide: Vec<u16> = p
-                .as_os_str()
-                .to_string_lossy()
-                .encode_utf16()
-                .chain(std::iter::once(0))
-                .collect();
-            unsafe {
-                let h = CreateFileW(
-                    PCWSTR(wide.as_ptr()),
-                    FILE_WRITE_ATTRIBUTES.0,
-                    FILE_SHARE_READ | FILE_SHARE_WRITE,
-                    None,
-                    OPEN_EXISTING,
-                    FILE_ATTRIBUTE_NORMAL,
-                    None,
-                )
-                .unwrap();
-                let _ = SetFileTime(h, None, None, Some(&ft));
-                let _ = windows::Win32::Foundation::CloseHandle(h);
-            }
-        }
-        #[cfg(not(windows))]
-        {
-            let _ = (p, t);
-        }
     }
 }

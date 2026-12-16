@@ -1,0 +1,5 @@
+# Chốt phiên bản toolchain để rustfmt/clippy không đổi hành vi giữa các lần chạy
+# CI (rustfmt stable mới đã chê cả file cũ chưa sửa). Nâng khi muốn: đổi ngày ở
+# dưới sang ngày phát hành stable mới rồi xem diff nó báo.
+[toolchain]
+channel = "stable-2026-12-03"

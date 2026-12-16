@@ -98,8 +98,6 @@ windows = { version = "0.62", features = [
   "Win32_System_Com",
   # GetKeyState cho trạng thái Ctrl/Shift lúc bắt AcceleratorKeyPressed.
   "Win32_UI_Input_KeyboardAndMouse",
-  # SetFileTime trong test sao lưu tự động (đặt mốc bản lưu giả cũ).
-  "Win32_Storage_FileSystem",
 ] }
 
 [profile.release]
