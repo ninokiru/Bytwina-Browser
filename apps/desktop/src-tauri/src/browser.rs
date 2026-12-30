@@ -19,7 +19,11 @@ static TOOLBAR_EXTRA: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU6
 
 pub fn set_toolbar_extra(px: f64) {
     // Giá trị từ IPC: chặn số vô lý để bố cục không bị đẩy ra ngoài cửa sổ.
-    let px = if px.is_finite() { px.clamp(0.0, 200.0) } else { 0.0 };
+    let px = if px.is_finite() {
+        px.clamp(0.0, 200.0)
+    } else {
+        0.0
+    };
     TOOLBAR_EXTRA.store(px.to_bits(), std::sync::atomic::Ordering::SeqCst);
 }
 
@@ -812,8 +816,8 @@ pub fn ensure_webview(app: &AppHandle, state: &BrowserState, id: u32) {
                 }
                 // HTTP ngoài localhost: đã cho phép origin thì mở, chưa thì hỏi
                 // một lần (xem http_gate) thay vì chặn im lặng.
-                let allowed = http_gate(&app, &tab_label, url)
-                    || navigation::page_navigation_allowed(url);
+                let allowed =
+                    http_gate(&app, &tab_label, url) || navigation::page_navigation_allowed(url);
                 if allowed {
                     if let Some(blocker) = app.try_state::<crate::filters::BlockerHandle>() {
                         blocker.0.reset_tab_count(&tab_label);
@@ -1879,7 +1883,10 @@ mod tests {
         s.close_tab(a).unwrap();
         s.close_tab(b).unwrap();
         // Mới nhất trước: b rồi a, hết thì None.
-        assert_eq!(s.take_closed().map(|c| c.url).as_deref(), Some("https://b.test/"));
+        assert_eq!(
+            s.take_closed().map(|c| c.url).as_deref(),
+            Some("https://b.test/")
+        );
         let a = s.take_closed().unwrap();
         assert_eq!(a.url, "https://a.test/");
         assert_eq!(a.title, "Trang A");

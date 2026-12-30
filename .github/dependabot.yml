@@ -18,6 +18,12 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    # Chỉ nhận minor/patch tự động; major (React, Vite, TypeScript...) nâng có chủ đích
+    # theo từng đợt để không làm đỏ CI hàng loạt. Không tắt hẳn vì PR major vẫn mở được tay.
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
     groups:
       npm-minor-patch:
         patterns:
@@ -26,13 +32,17 @@ updates:
           - minor
           - patch
 
-  # Crate của Tauri/WebView2 gắn chặt với toolchain, nên chỉ gom minor/patch và
-  # để PR của major cho người xem xét tay.
+  # Crate của Tauri/WebView2 gắn chặt với toolchain, nên chỉ nhận minor/patch;
+  # major (aes-gcm, base64, lopdf, dom_smoothie...) nâng có chủ đích theo từng đợt.
   - package-ecosystem: cargo
     directory: /apps/desktop/src-tauri
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
     groups:
       cargo-minor-patch:
         patterns:

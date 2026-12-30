@@ -7,6 +7,8 @@ dist/
 # Rust
 target/
 **/target/
+# Tauri sinh lại mỗi lần build (không phải mã nguồn)
+apps/desktop/src-tauri/gen/schemas/
 
 # Hệ điều hành / trình soạn thảo
 .DS_Store

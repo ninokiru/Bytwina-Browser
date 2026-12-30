@@ -65,9 +65,10 @@ build thử bằng workflow **Build Windows** thay vì phát hành.
 2. Cài thử trên Windows: bản cài **chưa ký số** nên SmartScreen sẽ cảnh báo.
 3. Sai thì xoá bản phát hành (`gh release delete <tag>`) và đẩy bản sửa.
 
-`package-lock.json` và `Cargo.lock` đã được commit. CI dùng `npm install` (không phải
-`npm ci`) vì lockfile hiện lệch `package.json` — xem `docs/ROADMAP.md`. Bộ cài dùng
-`icons/icon.ico` (khai báo trong `bundle.icon`).
+`package-lock.json` và `Cargo.lock` đã được commit. CI và Release dùng `npm ci` để chỉ
+cài đúng phiên bản đã khóa trong `package-lock.json`; muốn đổi dependency phải cập nhật
+lockfile và commit nó cùng thay đổi. Bộ cài dùng `icons/icon.ico` (khai báo trong
+`bundle.icon`).
 
 ## Quản lý version
 

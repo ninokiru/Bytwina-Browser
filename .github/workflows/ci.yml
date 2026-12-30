@@ -72,8 +72,9 @@ jobs:
       - name: Install dependencies
         shell: pwsh
         run: |
-          # npm install thay npm ci: lockfile hiện lệch package.json (xem docs/ROADMAP.md).
-          npm install --no-audit --no-fund
+          # package-lock.json là nguồn phụ thuộc duy nhất; lệch manifest thì phải sửa lockfile,
+          # không để CI tự cập nhật dependency ngầm.
+          npm ci --no-audit --no-fund
       - name: Type check
         shell: pwsh
         run: |
@@ -206,8 +207,8 @@ jobs:
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
             grep -E '^Diff in' fmt.txt | head -n 20 | while IFS= read -r line; do
-              echo "::warning::$line"
+              echo "::error::$line"
             done
-            echo "::warning::Cần chạy cargo fmt --all. Chỉ là định dạng nên không chặn CI: để nó fail sẽ che lỗi biên dịch thật ở các bước trên."
+            echo "::error::Cần chạy cargo fmt --all. Bước này nằm cuối và luôn chạy nên không che lỗi biên dịch/test ở các bước trên."
           fi
-          exit 0
+          exit "$status"

@@ -36,6 +36,7 @@ interface Diagnostics {
   bundleVersion?: string | null;
   webviewVersion: string;
   os: string;
+  windowsVersion?: string | null;
   dbAvailable: boolean;
 }
 
@@ -405,6 +406,7 @@ const copyDiagnostics = () => {
  const rows = [
  `${t("settings.version")}: ${diag?.appVersion ?? "—"}`,
  `${t("settings.webview")}: ${diag?.webviewVersion ?? "—"}`,
+ ...(diag?.windowsVersion ? [`${t("settings.windows")}: ${diag.windowsVersion}`] : []),
  `${t("settings.storage")}: ${storage}`,
  ];
  void navigator.clipboard
@@ -554,6 +556,12 @@ const copyDiagnostics = () => {
  ) : null}
  <dt>{t("settings.webview")}</dt>
  <dd>{diag?.webviewVersion ?? "—"}</dd>
+ {diag?.windowsVersion ? (
+ <>
+ <dt>{t("settings.windows")}</dt>
+ <dd>{diag.windowsVersion}</dd>
+ </>
+ ) : null}
  <dt>{t("settings.storage")}</dt>
  <dd>
  {diag ? (

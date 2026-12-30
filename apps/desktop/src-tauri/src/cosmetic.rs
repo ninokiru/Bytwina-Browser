@@ -301,7 +301,9 @@ mod tests {
     #[test]
     fn empty_engine_produces_no_css() {
         let e = engine("! chỉ comment\n");
-        assert!(apply(&e, "https://a.test/", &["x".to_string()], &[]).css.is_empty());
+        assert!(apply(&e, "https://a.test/", &["x".to_string()], &[])
+            .css
+            .is_empty());
         assert_eq!(count(""), 0);
     }
 
@@ -324,9 +326,7 @@ mod tests {
     fn unknown_scriptlet_is_ignored() {
         let mut e = engine("a.test##+js(no-such-scriptlet, x)\n");
         e.use_resources(scriptlets::resources());
-        assert!(apply(&e, "https://a.test/", &[], &[])
-            .scriptlets
-            .is_empty());
+        assert!(apply(&e, "https://a.test/", &[], &[]).scriptlets.is_empty());
     }
 
     /// Đường production: `Blocker::load` (cả nhánh đọc cache engine) phải gắn bộ

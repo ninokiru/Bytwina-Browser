@@ -598,6 +598,7 @@ dependencies = [
  "ammonia",
  "argon2",
  "base64 0.22.1",
+ "cc",
  "dom_smoothie",
  "http",
  "log",

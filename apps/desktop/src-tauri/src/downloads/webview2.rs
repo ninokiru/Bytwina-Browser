@@ -11,16 +11,16 @@ use std::collections::HashMap;
 
 use tauri::{AppHandle, Emitter, Manager, Webview};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2, ICoreWebView2_4, ICoreWebView2DownloadOperation,
-    ICoreWebView2DownloadStartingEventArgs,
-    ICoreWebView2DownloadStartingEventHandler, COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED,
-    COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS, COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED,
+    ICoreWebView2, ICoreWebView2DownloadOperation, ICoreWebView2DownloadStartingEventArgs,
+    ICoreWebView2DownloadStartingEventHandler, ICoreWebView2_4,
+    COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED, COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED,
+    COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS,
 };
 use webview2_com::{
     take_pwstr, BytesReceivedChangedEventHandler, DownloadStartingEventHandler, EventClosure,
     StateChangedEventHandler,
 };
-use windows::core::{Interface, IUnknown, PWSTR};
+use windows::core::{IUnknown, Interface, PWSTR};
 
 use crate::downloads::{ActiveDownload, DownloadState};
 
@@ -188,7 +188,11 @@ fn on_state(app: &AppHandle, id: u32, op: &ICoreWebView2DownloadOperation) {
             }
         }
     }
-    let state_name = if completed { "completed" } else { "interrupted" };
+    let state_name = if completed {
+        "completed"
+    } else {
+        "interrupted"
+    };
     if let Some(item) = state.finish(id, &path, state_name) {
         emit(app, item);
     }

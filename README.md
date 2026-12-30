@@ -45,7 +45,7 @@
 |---|
 | ![Chế độ đọc](docs/screenshots/reader.png) |
 
-Ảnh do workflow `screenshots.yml` chụp tự động từ `preview.html` bằng đúng React/CSS của ứng dụng (xem [scripts/capture-screens.mjs](scripts/capture-screens.mjs)) — không phải mockup.
+Ảnh do workflow `screenshots.yml` chụp tự động từ `preview.html` bằng đúng React/CSS của ứng dụng (xem [scripts/capture-screens.mjs](scripts/capture-screens.mjs)); đây **không phải ảnh chụp cửa sổ app thật trên Windows 11**. Cần bổ sung ảnh/GIF Windows thật và số đo RAM/startup trước khi quảng bá rộng.
 
 ## Chức năng chính
 
@@ -131,20 +131,20 @@ Dữ liệu lưu ở đâu và app kết nối tới đâu: [docs/PRIVACY.md](do
 
 - Tự động điền mật khẩu từ kho: mới có kho, chưa bắt form đăng nhập.
 - Nhiều hồ sơ người dùng tách biệt: chưa.
-- Luật chặn phần tử **chung** (`.advert` không kèm tên miền) hiện chưa khớp; luật theo tên miền (`site##.advert`) vẫn chạy. Xem [docs/ROADMAP.md](docs/ROADMAP.md).
+- Luật chặn phần tử **chung** mới chạy trên danh sách domain rủi ro cao; mở rộng diện rộng chưa làm. Luật theo tên miền (`site##.advert`) đã chạy. Xem [docs/ROADMAP.md](docs/ROADMAP.md).
 - Chưa ký số code signing; chưa có bản Linux/macOS.
 
 ## Build từ mã nguồn
 
-Cần: Rust stable (MSVC), Node.js 22, WebView2 Runtime.
+Cần: Rust stable (MSVC), Visual Studio Build Tools (workload C++ MSVC — dùng cho đúng một module C++ nhỏ đọc phiên bản Windows), Node.js 22, WebView2 Runtime.
 
 ```powershell
 cd apps/desktop
-npm install
+npm ci
 npx tauri build --bundles nsis
 ```
 
-CI trên GitHub Actions (`windows-2025`) chạy: `cargo fmt --check` (chỉ cảnh báo, không chặn), `cargo clippy -D warnings`, `cargo check/test --all-targets`, type check + build frontend. Bộ cài **tự phát hành** sau mỗi lần CI xanh trên `main` (workflow `release.yml`): version tăng là *bản lớn*, cùng version là *bản nhỏ* — chi tiết ở [docs/RELEASE.md](docs/RELEASE.md).
+CI trên GitHub Actions (`windows-2025`) chạy: `npm ci`, `cargo fmt --all -- --check` (chặn nếu lệch), `cargo clippy -D warnings`, `cargo check/test --all-targets`, type check + build frontend. Bộ cài **tự phát hành** sau mỗi lần CI xanh trên `main` (workflow `release.yml`): version tăng là *bản lớn*, cùng version là *bản nhỏ* — chi tiết ở [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Tài liệu
 
@@ -152,7 +152,7 @@ CI trên GitHub Actions (`windows-2025`) chạy: `cargo fmt --check` (chỉ cả
 |---|---|
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Hướng dẫn sử dụng |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Kiến trúc, luồng dữ liệu, ranh giới tin cậy |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Nhật ký quyết định (ADR-001 … ADR-015) |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Nhật ký quyết định (ADR-001 … ADR-018) |
 | [docs/SECURITY.md](docs/SECURITY.md) | Mô hình bảo mật và những gì đã biết là thiếu |
 | [docs/TESTING.md](docs/TESTING.md) | Cách kiểm thử, những gì CI chứng minh được và không |
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | Số đo hiệu năng, cách chạy lại |

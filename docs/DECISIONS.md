@@ -200,7 +200,7 @@ không còn dùng để lập kế hoạch. Việc còn mở xem [ROADMAP.md](RO
   - Lưu `label` ngay khi tạo tab; thêm `created_labels()`, `tab_ids()`, `url_of()` để đường bố cục không dựng `StatePayload`.
     Các hàm này lấy danh sách rồi **thả khóa trước khi gọi WebView2**, vì callback của webview có thể quay lại cùng khóa này trên cùng luồng.
   - `layout()` tính kích thước vùng nội dung một lần; bỏ qua sự kiện resize có cùng hình học và cùng chế độ phủ (`LAST_LAYOUT`).
-  - Vòng lặp 30 giây chỉ gửi trạng thái khi thực sự có tab ngủ.
+  - Vòng lặp nền (hiện 60 giây) chỉ gửi trạng thái khi thực sự có tab ngủ.
   - Bộ chặn: cờ `has_overrides` để bỏ hẳn việc soát tên miền khi người dùng chưa tắt chặn ở đâu; so sánh host bằng `eq_ignore_ascii_case` thay vì `to_ascii_lowercase` cấp phát mỗi request.
   - `strip = true` cho bản release.
 - **Không làm (và lý do):**

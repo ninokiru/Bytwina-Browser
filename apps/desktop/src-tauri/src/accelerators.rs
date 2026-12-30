@@ -102,7 +102,13 @@ pub fn shortcut_for(vk: u32, ctrl: bool, shift: bool, alt: bool) -> Option<Short
             VK_F11 => "F11",
             _ => return ctrl_shortcut(vk, ctrl, shift),
         };
-        return Some(Shortcut { key: fkey, code: "", ctrl, shift, alt: false });
+        return Some(Shortcut {
+            key: fkey,
+            code: "",
+            ctrl,
+            shift,
+            alt: false,
+        });
     }
     // AltGr là Ctrl+Alt trên bàn phím quốc tế: không được cắt phím gõ chữ.
     if ctrl {
@@ -114,7 +120,13 @@ pub fn shortcut_for(vk: u32, ctrl: bool, shift: bool, alt: bool) -> Option<Short
         VK_HOME => "Home",
         _ => return None,
     };
-    Some(Shortcut { key, code: "", ctrl: false, shift, alt: true })
+    Some(Shortcut {
+        key,
+        code: "",
+        ctrl: false,
+        shift,
+        alt: true,
+    })
 }
 
 /// Nhánh `Ctrl` / `Ctrl+Shift`: chỉ những tổ hợp đã có trong
@@ -124,10 +136,22 @@ fn ctrl_shortcut(vk: u32, ctrl: bool, shift: bool) -> Option<Shortcut> {
         return None;
     }
     if let Some(key) = letter_key(vk, shift) {
-        return Some(Shortcut { key, code: "", ctrl: true, shift, alt: false });
+        return Some(Shortcut {
+            key,
+            code: "",
+            ctrl: true,
+            shift,
+            alt: false,
+        });
     }
     if let Some(key) = symbol_key(vk, shift) {
-        return Some(Shortcut { key, code: "", ctrl: true, shift, alt: false });
+        return Some(Shortcut {
+            key,
+            code: "",
+            ctrl: true,
+            shift,
+            alt: false,
+        });
     }
     let key = match vk {
         VK_TAB => "Tab",
@@ -136,7 +160,13 @@ fn ctrl_shortcut(vk: u32, ctrl: bool, shift: bool) -> Option<Shortcut> {
         0x30..=0x39 => DIGITS[(vk - 0x30) as usize],
         _ => return None,
     };
-    Some(Shortcut { key, code: "", ctrl: true, shift, alt: false })
+    Some(Shortcut {
+        key,
+        code: "",
+        ctrl: true,
+        shift,
+        alt: false,
+    })
 }
 
 /// Tra bảng chữ cái, trả về `KeyboardEvent.key` đúng như trang sẽ thấy (chữ hoa
@@ -181,8 +211,14 @@ mod tests {
 
     #[test]
     fn shift_letters_only_cover_the_forwarded_set() {
-        assert_eq!(shortcut_for(0x54, true, true, false).map(|s| s.key), Some("T"));
-        assert_eq!(shortcut_for(0x46, true, true, false).map(|s| s.key), Some("F"));
+        assert_eq!(
+            shortcut_for(0x54, true, true, false).map(|s| s.key),
+            Some("T")
+        );
+        assert_eq!(
+            shortcut_for(0x46, true, true, false).map(|s| s.key),
+            Some("F")
+        );
         // Ctrl+Shift+A không có trong SHORTCUT_FORWARD_JS.
         assert!(shortcut_for(0x41, true, true, false).is_none());
         // Ctrl+A (chọn tất cả) phải ở lại với trang.
@@ -203,7 +239,10 @@ mod tests {
         let left = shortcut_for(VK_LEFT, false, false, true).expect("Alt+←");
         assert_eq!(left.key, "ArrowLeft");
         assert!(left.alt && !left.ctrl);
-        assert_eq!("Home", shortcut_for(VK_HOME, false, false, true).unwrap().key);
+        assert_eq!(
+            "Home",
+            shortcut_for(VK_HOME, false, false, true).unwrap().key
+        );
     }
 
     #[test]
@@ -216,11 +255,20 @@ mod tests {
 
     #[test]
     fn digits_tab_and_paging_are_forwarded() {
-        assert_eq!(shortcut_for(0x31, true, false, false).map(|s| s.key), Some("1"));
-        assert_eq!(shortcut_for(VK_TAB, true, true, false).map(|s| s.key), Some("Tab"));
+        assert_eq!(
+            shortcut_for(0x31, true, false, false).map(|s| s.key),
+            Some("1")
+        );
+        assert_eq!(
+            shortcut_for(VK_TAB, true, true, false).map(|s| s.key),
+            Some("Tab")
+        );
         let up = shortcut_for(VK_PRIOR, true, false, false).expect("Ctrl+PageUp");
         assert_eq!(up.key, "PageUp");
-        assert_eq!("PageDown", shortcut_for(VK_NEXT, true, false, false).unwrap().key);
+        assert_eq!(
+            "PageDown",
+            shortcut_for(VK_NEXT, true, false, false).unwrap().key
+        );
     }
 
     #[test]

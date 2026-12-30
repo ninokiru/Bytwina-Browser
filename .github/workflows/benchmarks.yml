@@ -33,7 +33,7 @@ jobs:
         working-directory: apps/desktop
         shell: pwsh
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
       - name: Build frontend
         working-directory: apps/desktop
         run: npm run build

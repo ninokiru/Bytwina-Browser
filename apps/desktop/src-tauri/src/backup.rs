@@ -344,7 +344,9 @@ mod tests {
             let name = format!("bytwina-auto-{s}.db");
             std::fs::write(backups.join(name), b"x").unwrap();
         }
-        auto(&db, &d).unwrap().expect("bản cũ quá 24h -> tạo bản mới");
+        auto(&db, &d)
+            .unwrap()
+            .expect("bản cũ quá 24h -> tạo bản mới");
         let autos: Vec<_> = list(&d)
             .into_iter()
             .filter(|b| b.name.starts_with("bytwina-auto-"))

@@ -74,7 +74,7 @@ Chưa xác minh: trên Windows, "Giảm hiệu ứng" có được WebView2 báo
 
 ## 6. Kiểm tra trước khi phát hành
 
-- `npm install` (cập nhật `package-lock.json` sau khi gỡ `framer-motion`), rồi `npm run typecheck` và `npm run build`.
+- `npm ci` (chỉ cài đúng phiên bản trong `package-lock.json`; đổi dependency thì cập nhật lockfile và commit cùng), rồi `npm run typecheck` và `npm run build`.
 - Xem trực tiếp: Cài đặt (sáng/tối), tab mới, onboarding từ đầu (xóa `onboardingDone`), danh sách lịch sử và dấu trang.
 - Chọn từng persona để kiểm tra tab dọc và giao diện tối.
 - Thử điều hướng bằng bàn phím trong onboarding.

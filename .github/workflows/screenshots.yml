@@ -42,7 +42,7 @@ jobs:
         working-directory: apps/desktop
         shell: pwsh
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
       # Công cụ chụp để riêng: không thêm vào dependency của ứng dụng. Vite đã
       # được build riêng bên dưới nên script import được bản trong node_modules.
       - name: Install capture tooling

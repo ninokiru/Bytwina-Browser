@@ -45,11 +45,7 @@ const SOURCES: &[(&str, &[&str], &str)] = &[
         &["no-fetch-if.js"],
         include_str!("prevent-fetch.js"),
     ),
-    (
-        "json-prune.js",
-        &[],
-        include_str!("json-prune.js"),
-    ),
+    ("json-prune.js", &[], include_str!("json-prune.js")),
     (
         "no-setTimeout-if.js",
         &["no-settimeout-if.js"],
@@ -137,7 +133,10 @@ mod tests {
     fn scriptlet_sources_never_touch_application_apis() {
         for (name, _, body) in SOURCES {
             for forbidden in ["tauri", "postMessage", "__TAURI", "window.chrome"] {
-                assert!(!body.contains(forbidden), "{name} không được chứa {forbidden}");
+                assert!(
+                    !body.contains(forbidden),
+                    "{name} không được chứa {forbidden}"
+                );
             }
         }
     }

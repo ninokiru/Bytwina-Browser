@@ -5,6 +5,8 @@ edition = "2021"
 
 [build-dependencies]
 tauri-build = "2"
+# Biên dịch đúng một module C++ nhỏ (`native/win_version.cpp`) qua MSVC/cc.
+cc = "1"
 
 [dependencies]
 # "unstable" bật Window::add_child (xem docs/DECISIONS.md, ADR-001).

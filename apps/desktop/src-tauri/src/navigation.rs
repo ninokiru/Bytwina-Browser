@@ -459,7 +459,10 @@ impl HttpGuard {
                 }
             }
         }
-        Self { allowed: RwLock::new(set), pending: Mutex::new(None) }
+        Self {
+            allowed: RwLock::new(set),
+            pending: Mutex::new(None),
+        }
     }
 
     /// Danh sách origin đang cho phép, đã sắp xếp (cho CSDL và mục Cài đặt).
@@ -482,7 +485,10 @@ impl HttpGuard {
 
     /// Bỏ một origin khỏi danh sách cho phép (nút trong Cài đặt).
     pub fn forget(&self, origin: &str) {
-        self.allowed.write().unwrap_or_else(|e| e.into_inner()).remove(origin);
+        self.allowed
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(origin);
     }
 
     /// Người dùng đã cho phép origin của URL này chưa.
@@ -490,19 +496,28 @@ impl HttpGuard {
         let Some(origin) = http_origin(url) else {
             return false;
         };
-        self.allowed.read().unwrap_or_else(|e| e.into_inner()).contains(&origin)
+        self.allowed
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(&origin)
     }
 
     /// Cho phép một origin trong phiên này (ghi đĩa là việc của lệnh IPC).
     pub fn allow(&self, origin: &str) {
-        self.allowed.write().unwrap_or_else(|e| e.into_inner()).insert(origin.to_string());
+        self.allowed
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(origin.to_string());
     }
 
     /// Ghi nhận yêu cầu đang chờ. `true` nghĩa là phải báo toolbar; trùng yêu cầu
     /// cũ (cùng tab, cùng origin) thì im lặng để trang không spam hộp thoại.
     pub fn request(&self, label: &str, url: &Url, origin: &str) -> bool {
         let mut slot = self.pending.lock().unwrap_or_else(|e| e.into_inner());
-        if slot.as_ref().is_some_and(|p| p.label == label && p.origin == origin) {
+        if slot
+            .as_ref()
+            .is_some_and(|p| p.label == label && p.origin == origin)
+        {
             return false;
         }
         *slot = Some(PendingHttp {
@@ -515,7 +530,10 @@ impl HttpGuard {
 
     /// Lấy yêu cầu đang chờ ra khỏi hàng đợi (người dùng vừa trả lời).
     pub fn take_pending(&self) -> Option<PendingHttp> {
-        self.pending.lock().unwrap_or_else(|e| e.into_inner()).take()
+        self.pending
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take()
     }
 }
 
@@ -596,7 +614,10 @@ mod http_tests {
     #[test]
     fn saved_round_trips_and_ignores_bad_entries() {
         let guard = HttpGuard::from_saved("[\"http://a.example\",\"https://b.example\",\"rác\"]");
-        assert!(guard.allows(&url("http://a.example/")), "chỉ origin http hợp lệ được giữ");
+        assert!(
+            guard.allows(&url("http://a.example/")),
+            "chỉ origin http hợp lệ được giữ"
+        );
         assert!(guard.saved().contains("http://a.example"));
         assert!(!guard.saved().contains("b.example"));
         assert_eq!(HttpGuard::from_saved("không phải JSON").saved(), "[]");

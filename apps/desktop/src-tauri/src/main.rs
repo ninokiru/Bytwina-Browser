@@ -21,6 +21,7 @@ mod fileview;
 mod filters;
 mod fingerprint;
 mod matcher;
+mod native;
 mod navigation;
 mod passwords;
 mod permissions;

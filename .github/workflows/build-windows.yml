@@ -49,7 +49,7 @@ jobs:
       - name: Install frontend deps
         working-directory: apps/desktop
         shell: pwsh
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Build installer (NSIS)
         working-directory: apps/desktop
         shell: pwsh

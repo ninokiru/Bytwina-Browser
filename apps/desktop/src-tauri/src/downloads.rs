@@ -202,7 +202,9 @@ mod tests {
         state.start(3, "http://a/big.iso", 1000);
         state.progress(3, 400, 1000);
         // Gián đoạn nhưng còn tiếp tục được: mục ở lại, đánh dấu interrupted + can_resume.
-        let paused = state.pause(3, "C:\\Tải xuống\\big.iso").expect("phải có mục");
+        let paused = state
+            .pause(3, "C:\\Tải xuống\\big.iso")
+            .expect("phải có mục");
         assert_eq!(paused.state, "interrupted");
         assert!(paused.can_resume);
         assert_eq!(state.list().len(), 1);

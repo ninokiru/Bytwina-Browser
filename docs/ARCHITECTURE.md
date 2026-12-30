@@ -45,7 +45,8 @@ chỉ ghép chúng thành bức tranh tổng thể.
 
 | Tệp | Việc |
 |---|---|
-| `main.rs` | Dựng builder, đăng ký plugin, thời điểm tạo tab, vòng nền 30 giây |
+| `main.rs` | Dựng builder, đăng ký plugin, thời điểm tạo tab, vòng nền 60 giây |
+| `native.rs` + `native/win_version.cpp` | Module C++ nhỏ duy nhất, nối FFI để đọc phiên bản Windows thật cho chẩn đoán |
 | `browser.rs` | Vòng đời tab: tạo/đóng webview, kích hoạt, bố trí, phiên, popup, sự kiện tải trang |
 | `commands.rs` | `browser_command`: bảng `match` duy nhất cho mọi thao tác từ toolbar |
 | `tabs.rs` | Trạng thái tab (tiêu đề, URL, ghim, nhóm, đang tải) và phát trạng thái về UI |
@@ -94,7 +95,7 @@ không biết tên lệnh Tauri của plugin.
 
 ## 6. Vòng nền
 
-Một luồng `std::thread` chạy mỗi 30 giây: lưu phiên (bỏ qua khi private, đánh
+Một luồng `std::thread` chạy mỗi 60 giây: lưu phiên (bỏ qua khi private, đánh
 thức ít), cho tab ngủ, và tự khóa kho mật khẩu theo `vaultAutoLock`. Lỗi trong
 một vòng không được phép làm chết luồng.
 

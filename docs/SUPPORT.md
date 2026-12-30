@@ -30,9 +30,9 @@ Không hỗ trợ: Windows 7/8, máy không có WebView2, chạy bản portable 
 ## Những lỗi đã biết (tính đến 0.0.1)
 
 - SmartScreen cảnh báo khi cài vì bộ cài chưa ký số.
-- Luật chặn phần tử **chung** (`.advert` không kèm tên miền) chưa khớp; luật theo tên miền vẫn chạy.
+- Luật chặn phần tử **chung** (`.advert` không kèm tên miền) mới chạy trên danh sách domain rủi ro cao; luật theo tên miền đã chạy.
 - Tự cập nhật chỉ hoạt động khi bản phát hành được ký (xem [RELEASE.md](RELEASE.md)); nếu thiếu, menu báo không kiểm tra được.
-- Reader Mode, in/PDF, tự động điền mật khẩu, nhiều hồ sơ: chưa có.
+- Tự động điền mật khẩu, nhiều hồ sơ: chưa có. (Reader Mode và trình xem PDF cục bộ đã có trong bản 0.0.1 nhưng chưa được kiểm thử thủ công đầy đủ trên Windows.)
 
 ## Thời gian phản hồi
 

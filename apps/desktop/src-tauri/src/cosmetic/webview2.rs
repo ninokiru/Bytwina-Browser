@@ -35,8 +35,7 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
 };
 use webview2_com::{
     take_pwstr, AddScriptToExecuteOnDocumentCreatedCompletedHandler, EventClosure,
-    ExecuteScriptCompletedHandler, NavigationCompletedEventHandler,
-    NavigationStartingEventHandler,
+    ExecuteScriptCompletedHandler, NavigationCompletedEventHandler, NavigationStartingEventHandler,
 };
 use windows::core::{Interface, BOOL, HSTRING, PWSTR};
 
@@ -326,8 +325,9 @@ pub fn attach(webview: &Webview<tauri::Wry>, app: AppHandle, handle: BlockerHand
         // Gỡ bản NavigationStarting cũ nếu attach lặp (tab ngủ rồi mở lại).
         if let Some(old) = START_SCRIPTS.with(|r| r.borrow_mut().remove(&label)) {
             if !old.script_id.is_empty() {
-                let _ =
-                    unsafe { core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(old.script_id)) };
+                let _ = unsafe {
+                    core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(old.script_id))
+                };
             }
             let _ = unsafe { core.remove_NavigationStarting(old.token) };
         }
@@ -521,13 +521,20 @@ mod tests {
     fn page_script_keeps_css_and_scriptlets_together() {
         // Không có gì để ẩn và không có scriptlet: vẫn phải trả trang về trạng thái cũ.
         assert_eq!(page_script("", "", false), RESET_SCRIPT);
-        let both = page_script(".promo{display:none!important;}", "try {} catch (e) {}", true);
+        let both = page_script(
+            ".promo{display:none!important;}",
+            "try {} catch (e) {}",
+            true,
+        );
         assert!(both.contains("__bytwina_cosmetic__"), "{both}");
         assert!(both.contains("__bytwina_scriptlets__"), "{both}");
         // Chỉ có scriptlet (trang không có selector nào): CSS vẫn được reset trước.
         let only_scriptlet = page_script("", "try {} catch (e) {}", false);
         assert!(only_scriptlet.starts_with(RESET_SCRIPT), "{only_scriptlet}");
-        assert!(only_scriptlet.contains("__bytwina_scriptlets__"), "{only_scriptlet}");
+        assert!(
+            only_scriptlet.contains("__bytwina_scriptlets__"),
+            "{only_scriptlet}"
+        );
     }
 
     #[test]

@@ -29,6 +29,9 @@
 
 ## Kiểm thử
 
+- **Không merge tính năng mới liên quan WebView2/CSP nếu chưa có smoke test chạy thật
+  trên Windows** và ghi lại phiên bản WebView2 + kết quả. CI xanh chỉ chứng minh biên
+  dịch/test tĩnh, không chứng minh hành vi native (focus, race chuyển tab, CSP, rò RAM).
 - Thêm test cho mọi logic không phụ thuộc WebView2 (chuẩn hóa URL, bộ chặn,
   kho mật khẩu, sao lưu, cài đặt).
 - Test tạo thư mục tạm phải dùng tên duy nhất theo tiến trình/đếm, vì các test

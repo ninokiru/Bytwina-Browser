@@ -292,7 +292,7 @@ jobs:
         working-directory: apps/desktop
         shell: pwsh
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
 
       - name: Build installer (NSIS)
         if: env.SKIP != '1'

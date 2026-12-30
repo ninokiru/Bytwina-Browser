@@ -14,7 +14,7 @@
 - `backup.rs`: tên tệp không hợp lệ, tạo/liệt kê/xoá bản lưu, khôi phục áp dụng ở lần mở CSDL sau, marker chỉ dùng một lần, tự động: lượt đầu tạo, dưới 24h không tạo, quá hạn mức chỉ xóa bản tự động còn đúng 5 bản.
 - Chạy: `cargo test --all-targets` trong `apps/desktop/src-tauri` (CI đã có bước này).
 
-**Trạng thái:** CI xanh ở lần chạy gần nhất; kiểm thử thủ công trên Windows vẫn chưa thực hiện.
+**Trạng thái:** xem lần chạy gần nhất của `ci.yml`; kiểm thử thủ công trên Windows vẫn chưa thực hiện.
 
 ## Thủ công trên Windows (chưa thực hiện)
 Đánh dấu [x] khi làm xong và ghi kết quả + phiên bản WebView2.
@@ -35,14 +35,17 @@
 - [ ] Mở 10 tab trong 1 giờ: không crash, RAM không tăng liên tục.
 - [ ] Tải một file (PDF, ZIP): có trong panel ⤓, file nằm trong Downloads, không ghi đè file cũ.
 - [ ] Tải file lớn: bảng Tải xuống hiện thanh tiến độ + số byte tăng dần; bấm Huỷ thì dừng và mục đó không còn ở danh sách đang chạy.
+- [ ] Tiếp tục tải sau khi mất mạng: tải tệp lớn → ngắt mạng giữa chừng → nối mạng lại → nút "Tiếp tục" hiện → bấm thì tệp hoàn tất, kích thước/đuôi tệp đúng.
 - [ ] Mục đã tải xong: "Mở tệp" mở đúng tệp, "Thư mục" mở Explorer đúng thư mục.
+- [ ] Reader Mode (Ctrl+Shift+R): trích đúng nội dung bài viết, đổi phông/nền được, không làm mất toolbar; đọc to bằng giọng Windows hoạt động và dừng được.
+- [ ] Xem PDF cục bộ (Ctrl+O): mở PDF qua pdf.js, chuyển trang/zoom/xoay được, chọn/copy chữ được; Console không có lỗi CSP worker/WASM.
 - [ ] Cài đặt → HTTP: origin đã cho phép hiện trong danh sách; bấm Gỡ thì lần vào lại origin đó bị hỏi lại; khởi động lại app vẫn đúng.
 - [ ] Cài đặt → Sao lưu: tạo bản lưu, "Mở thư mục" mở đúng thư mục; khôi phục rồi khởi động lại thì dữ liệu là bản đã chọn; xoá bản lưu thì mất khỏi danh sách.
 - [ ] Tự sao lưu: xoá thư mục backups (hoặc bỏ "backupAuto" trong settings), khởi động lại app → có bản `bytwina-auto-*` mới; khởi động lại ngay lần nữa thì KHÔNG tạo thêm (dưới 24h); tắt công tắc "Tự sao lưu mỗi ngày" rồi khởi động lại → không tạo bản tự động; bản tạo tay không bị tự xoá khi vượt 5 bản tự động.
 - [ ] Lịch sử và dấu trang: thêm, tìm, xóa.
 - [ ] Chế độ 🕶: trang mới không vào lịch sử.
 - [ ] Xóa dữ liệu duyệt web: lịch sử, tải xuống, phiên đều trống.
-- [ ] Đóng app bất thường (kết thúc tiến trình): mở lại, tab được khôi phục (tối đa 30 giây mất).
+- [ ] Đóng app bất thường (kết thúc tiến trình): mở lại, tab được khôi phục (tối đa 60 giây mất).
 - [ ] Thiếu WebView2 Runtime: `bytwina.log` có dòng lỗi rõ ràng.
 - [ ] Cài đặt, gỡ cài đặt NSIS: không để lại lỗi; dữ liệu người dùng có/không bị xóa (ghi rõ).
 - [ ] Nâng cấp từ bản cũ sang bản mới: CSDL được giữ nguyên.

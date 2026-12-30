@@ -193,7 +193,8 @@ const replies: Record<string, (args: Record<string, unknown>) => unknown> = {
     appVersion: "0.0.1",
     bundleVersion: "0.0.1",
     webviewVersion: "126.0.2592.87",
-    os: "Windows 11 (26100)",
+    os: "windows",
+    windowsVersion: "Windows 11 (10.0.26100)",
     dbAvailable: true,
   }),
   adblock_status: () => ({

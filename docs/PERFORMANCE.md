@@ -12,7 +12,7 @@ Cold/warm startup, RAM khi rảnh, 1/5/10 tab, chuyển tab, CPU nền, chu kỳ
 Hiện chỉ có RAM khi rảnh được script hỗ trợ; các chỉ số còn lại chưa có công cụ.
 
 ## Đã làm và chưa làm
-- Lưu phiên định kỳ mỗi 30 giây (giảm mất tab khi thoát bất thường).
+- Lưu phiên định kỳ mỗi 60 giây (giảm mất tab khi thoát bất thường).
 - Ngủ tab nền: đã có (`settings/sleepMinutes`, đóng webview tab rảnh và nạp lại khi chọn). Mất trạng thái tạm của trang — vị trí cuộn, form chưa gửi.
 - Chưa đo: ngưỡng rảnh nào hợp lý, tiết kiệm được bao nhiêu RAM.
 
@@ -22,7 +22,7 @@ Những thay đổi này chỉ làm giảm khối lượng công vụ ở đư�
 - Bố cục/ẩn tab/phóng to dùng `created_labels()` (chỉ nhãn) thay vì `snapshot()` (clone URL + tiêu đề mọi tab).
 - `layout()` tính kích thước vùng nội dung một lần thay vì gọi lại `content_size()` cho từng tab.
 - `layout()` bỏ qua sự kiện resize trùng (kéo mép cửa sổ sinh nhiều event có cùng hình học).
-- Vòng lặp 30 giây không còn gửi trạng thái cho toolbar khi không có tab nào ngủ.
+- Vòng lặp 60 giây không còn gửi trạng thái cho toolbar khi không có tab nào ngủ.
 - Bộ chặn quảng cáo: bỏ qua soát theo tên miền khi chưa tắt chặn ở trang nào, so sánh host không cấp phát.
 
 ## Đo trong CI (micro-probe)

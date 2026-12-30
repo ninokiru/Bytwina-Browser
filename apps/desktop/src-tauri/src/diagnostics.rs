@@ -54,6 +54,8 @@ pub struct Diagnostics {
     pub bundle_version: Option<String>,
     pub webview_version: String,
     pub os: String,
+    /// Phiên bản Windows thật lấy qua module C++ nhỏ (`RtlGetVersion`).
+    pub windows_version: Option<String>,
     pub db_available: bool,
 }
 
@@ -71,6 +73,7 @@ pub fn collect(db_available: bool) -> Diagnostics {
         webview_version: tauri::webview_version()
             .unwrap_or_else(|e| format!("không xác định ({e})")),
         os: std::env::consts::OS.to_string(),
+        windows_version: crate::native::windows_version_string(),
         db_available,
     }
 }

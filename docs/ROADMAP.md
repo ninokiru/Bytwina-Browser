@@ -3,12 +3,14 @@
 Kế hoạch chia mốc M0–M15 đã bỏ theo yêu cầu của chủ dự án; tệp này chỉ liệt kê việc còn
 mở. Những gì đã xong nằm trong [CHANGELOG.md](CHANGELOG.md).
 
-Trạng thái chung: **chưa biên dịch, chưa chạy thử trên Windows** — môi trường soạn mã không
-có crates.io/npm, nên CI là nơi kiểm tra duy nhất.
+Trạng thái chung: CI là nguồn xác nhận bắt buộc cho biên dịch/test; **kiểm thử thủ công trên
+Windows vẫn còn mở**. Tính năng WebView2/CSP chỉ được coi là xong khi có smoke test thật và
+kết quả được ghi lại.
 
 ## Trước tiên
 - [ ] Đưa cây hiện tại qua CI (`frontend`, `rust`, `version`) và sửa lỗi đầu tiên nó báo.
 - [ ] Chạy checklist Windows trong [TESTING.md](TESTING.md) trên máy thật, ghi lại kết quả.
+- [ ] Không merge tính năng mới liên quan WebView2/CSP nếu chưa có smoke test chạy thật trên Windows.
 
 ## Dữ liệu
 - [x] Tự sao lưu CSDL định kỳ (khởi động cũ hơn 24h → tạo bản mới, giữ 5 bản tự động; công tắc trong Cài đặt).
@@ -27,8 +29,10 @@ có crates.io/npm, nên CI là nơi kiểm tra duy nhất.
   trên máy thật); lần chèn sau `NavigationCompleted` giữ làm dự phòng. Bộ đếm theo từng tab đã có.
 
 ## Trình duyệt
-- [ ] Reader mode (cần chèn script/CSS vào trang; chưa chọn cách làm).
-- [ ] Xem PDF: phụ thuộc WebView2, chưa kiểm tra.
+- [ ] Kiểm thử thủ công Reader mode trên trang thật: đã có `ReaderView.tsx` (trích nội dung,
+  phông/nền, đọc to bằng giọng Windows) và `reader_extract`, nhưng chưa xác nhận runtime.
+- [ ] Kiểm thử thủ công trình xem PDF cục bộ: đã có `PdfView.tsx` dùng pdf.js dưới CSP
+  `worker-src 'self' blob:` / `'wasm-unsafe-eval'`, nhưng chưa xác nhận worker/WASM trên Windows.
 
 ## Hiệu năng
 - [ ] Số đo thật trên Windows: cold/warm startup, RAM rảnh, 1/5/10 tab, chuyển tab, CPU nền
